@@ -168,6 +168,9 @@ def main():
     for filename, expected_subset in subsets.items():
         require(read_rows(HERE / filename) == expected_subset, f"{filename}: subset differs from main data")
     for path in HERE.parent.rglob("*.md"):
+        # Third-party Markdown in the environment and local caches is not project documentation.
+        if {".venv", ".cache", ".git"}.intersection(path.relative_to(HERE.parent).parts):
+            continue
         text = path.read_text(encoding="utf-8")
         require(text.count("```") % 2 == 0, f"{path.name}: unclosed code block")
         for link in re.findall(r"\]\(([^)]+)\)", text):

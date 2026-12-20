@@ -64,10 +64,10 @@
     "eval/score.py": "7b7fb5cdc45a5c937ee6b9c98ba3dac1565b766732fcb0e48cba4d0496da40ec",
     "eval/annotations.py": "f250f424cc4067736547bf4081998d38b5073a6035fe872f18f6be8eebecf1b4",
     "eval/freeze.py": "2e91f9ff020c4aaf039e7ff48c3e0b29f490c04e80019fa7444b3faf6533ad78",
-    "eval/validate.py": "d3f96440a24dfeb210665521640342e849e6eff79098416661d3422b8072a71e",
+    "eval/validate.py": "ec5a9940e81c2b8a547adb105a9842c63f39255c1f790152de0b6e2ddb2692c7",
     "eval/check_kt2.py": "ebb1e83ce3af2d70051af639d282e0c7b25ab035b3487902627e0cf3ee357199",
     "eval/kt2/answer_instructions.txt": "4da1206b8dac674d84bdcad9ce7a4fd0a13d9f00a5f0582793b38e716a796756",
-    "design_doc.md": "6cf57860e09cf4d58b9cebef98bb1011de6df717848ad772fdc6e459b84cd668",
+    "design_doc.md": "97513049b56838acad64a0fdc92bc5c43c43b1906fe001c58de694de68226042",
     "eval/kt2/protocol.json": "10b32b110919547ca50a81be8a342dccac0ded2aaf14fb35d9134adf1b9d62a1"
   },
   "documentation_revisions": [
@@ -81,6 +81,20 @@
       "previous_design_sha256": "23ea23c555518cf6de5922e3508c27f3bd7794684d4112ad8e4b716a9b11e747",
       "design_sha256": "6cf57860e09cf4d58b9cebef98bb1011de6df717848ad772fdc6e459b84cd668",
       "change": "Редактура текста: сокращены повторы и служебные пояснения. Данные, разметки, код и настройки опытов сохранены."
+    },
+    {
+      "revision": "1.0",
+      "date": "2026-12-20",
+      "files": [
+        "README.md",
+        "design_doc.md",
+        "eval/validate.py"
+      ],
+      "previous_design_sha256": "6cf57860e09cf4d58b9cebef98bb1011de6df717848ad772fdc6e459b84cd668",
+      "design_sha256": "97513049b56838acad64a0fdc92bc5c43c43b1906fe001c58de694de68226042",
+      "change": "Отчёт local-v1. В проверке Markdown исключены файлы сторонних пакетов в .venv, .cache и .git. Прежние версии доступны в dfcd3a7. Набор, разметка, протокол, критерии валидации историй и оценщик КТ2 сохранены.",
+      "previous_validate_sha256": "d3f96440a24dfeb210665521640342e849e6eff79098416661d3422b8072a71e",
+      "validate_sha256": "ec5a9940e81c2b8a547adb105a9842c63f39255c1f790152de0b6e2ddb2692c7"
     }
   ]
 }
