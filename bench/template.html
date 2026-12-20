@@ -39,7 +39,16 @@ footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--line)}
 </style>
 <main>
 <header><h1>Память агента</h1><label>Прогон <select id="rep"></select></label></header>
-<nav><button id="examples">Ответы</button><button id="dev">100 вопросов</button><button id="stress">Длинные истории</button></nav>
+<nav><button id="examples">Ответы</button><button id="dev">100 вопросов</button><button id="stress">Длинные истории</button><button id="pairs">20 пар</button></nav>
+<section id="contrast" hidden>
+<h2>Изменили решение или только обсудили?</h2>
+<p>В каждой паре меняется только второе сообщение. Балл за пару даём, если Qwen верно ответила в обоих случаях. Это отдельный прогон на 40 новых диалогах.</p>
+<div class="table"><table><thead><tr><th>Контекст</th><th>Изменили, из 20</th><th>Сохранили, из 20</th><th>Оба ответа, из 20</th></tr></thead><tbody id="pairedScores"></tbody></table></div>
+<label>Вопрос <select id="chosenPair"></select></label>
+<p id="setup"></p>
+<p id="identical"></p>
+<div id="variants"></div>
+</section>
 <section id="detail">
 <div class="tools"><select id="filter" aria-label="Группа вопросов">
 <option value="all">Все вопросы</option><option value="forgot">После удаления</option>
@@ -59,7 +68,7 @@ footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--line)}
 <h2>Время и состояние</h2><p class="hint">Время указано в миллисекундах. Первая цифра — медиана, вторая — 95-й процентиль. Для Qwen сложены чтение и генерация. Запись измеряли отдельно.</p>
 <div id="perf"></div>
 </section>
-<footer>Открытые синтетические данные КТ2. Ответы сохранены на Apple M2. Страница работает без подключения к сети. Проверка по строкам не учитывает все перефразировки.</footer>
+<footer>Открытые синтетические примеры. КТ2, длинные истории и 20 пар проверялись отдельно. Ответы сохранены на Apple M2. Для просмотра сеть не нужна.</footer>
 </main>
 <script>
 const data=/*DATA*/;
@@ -134,10 +143,45 @@ function options(){
  if(!$('case').options.length){$('filter').value='all';options();return}
  example()
 }
+function showPair(){
+ const p=data.contrast.pairs[Number($('chosenPair').value)];
+ $('setup').textContent='Первое сообщение — «'+p.initial+'»';
+ $('identical').textContent=p.change_answers.service.context===p.keep_answers.service.context
+   ?'Сервис передал модели одинаковую память в обоих случаях. По этому входу различить два решения невозможно.':'';
+ $('variants').replaceChildren();
+ for(const variant of ['change','keep']){
+   const box=element($('variants'),'div',null,'table');
+   element(box,'p','«'+p[variant]+'»');
+   element(box,'small','Эталон — '+(variant==='change'?p.newValue:p.oldValue));
+   const table=element(box,'table');
+   for(const key of Object.keys(names)){
+     const r=p[variant+'_answers'][key],tr=element(table,'tr');
+     element(tr,'td',names[key]);
+     let answer;
+     try{const o=JSON.parse(r.raw);answer=o.answer||o.status}
+     catch{answer='Ошибка JSON'}
+     element(tr,'td',answer);
+     element(tr,'td',r.passed?'Зачёт':'Ошибка',r.passed?'ok':'bad');
+     more(element(tr,'td'),'Память и ответ',r.context+'\n\n'+r.raw+'\n\n'+r.trace);
+   }
+ }
+}
+$('pairs').hidden=!data.contrast;
+if(data.contrast){
+ for(const key of Object.keys(names)){
+    const r=data.contrast.scores[key],tr=element($('pairedScores'),'tr');
+    for(const v of [names[key],r.change,r.keep,r.both])element(tr,'td',v)
+ }
+ data.contrast.pairs.forEach((p,i)=>$('chosenPair').add(new Option(p.question,i,false,p.id==='queue')));
+ $('chosenPair').onchange=showPair;
+}
+const modes=['examples','dev','stress','pairs'];
 function render(){
  idx=Number($('rep').value);
- for(const id of ['examples','dev','stress'])$(id).setAttribute('aria-pressed',String(mode===id));
- $('detail').hidden=mode!=='examples';$('metrics').hidden=mode==='examples';
+ for(const id of modes)$(id).setAttribute('aria-pressed',String(mode===id));
+ $('detail').hidden=mode!=='examples';$('metrics').hidden=!['dev','stress'].includes(mode);
+ $('contrast').hidden=mode!=='pairs';$('rep').parentElement.hidden=mode==='pairs';
+ if(mode==='pairs'){showPair();return}
  if(mode==='examples'){options();return}
  const dev=mode==='dev', llm=dev&&hasModel, groups=data.paired[idx]?.groups;
  const keys=Object.keys(names).filter(k=>data[mode][k]);
@@ -165,7 +209,7 @@ function render(){
 }
 data.dev.history.forEach((_,n)=>$('rep').add(new Option(n+1,n)));
 $('rep').onchange=render;$('filter').onchange=options;$('case').onchange=example;
-for(const id of ['examples','dev','stress'])$(id).onclick=()=>{mode=id;render()};
+for(const id of modes)$(id).onclick=()=>{mode=id;render()};
 for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{const c=$('case');c.selectedIndex=(c.selectedIndex+d+c.length)%c.length;example()};
 render();
 </script></html>

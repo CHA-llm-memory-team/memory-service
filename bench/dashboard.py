@@ -8,7 +8,8 @@ from eval.baseline import load_cases, questions
 from memory.client import respond
 from memory.service import ROOT, pack
 
-from .report import RESULTS
+from .contrast import DATA, pair_scores
+from .report import RESULTS, read_jsonl
 
 
 def inputs():
@@ -83,6 +84,30 @@ def compare(cases, order, rep):
     return dict(groups=grouped, pairs=pairs, skipped_by_demo=skipped)
 
 
+def contrast_data():
+    if not (RESULTS / "contrast.json").exists():
+        return None
+    with gzip.open(RESULTS / "contrast.jsonl.gz", "rt", encoding="utf-8") as file:
+        rows = list(map(json.loads, file))
+    pairs = {
+        p["id"]: dict(p, change_answers={}, keep_answers={}) for p in read_jsonl(DATA)
+    }
+    for r in rows:
+        key, variant = r["case_id"].rsplit("-", 1)
+        pairs[key][variant + "_answers"][r["system"]] = dict(
+            passed=r["qwen"]["grade"]["values"],
+            raw=r["qwen"]["raw"],
+            context=r["memory_context"],
+            trace=r["trace_id"],
+        )
+    scores = {}
+    for system in ("history", "mem0", "service"):
+        scores[system] = pair_scores(r for r in rows if r["system"] == system)
+        if scores[system]["pairs"] != len(pairs):
+            raise ValueError("Incomplete contrast results")
+    return dict(pairs=list(pairs.values()), scores=scores)
+
+
 def build():
     meta = {
         split: json.loads((RESULTS / f"{split}.json").read_text(encoding="utf-8"))
@@ -134,6 +159,7 @@ def build():
     data = dict(
         cases=list(rows.values()),
         paired=pairs,
+        contrast=contrast_data(),
         **{k: v["results"] for k, v in meta.items()},
     )
     template = (ROOT / "bench/template.html").read_text(encoding="utf-8")

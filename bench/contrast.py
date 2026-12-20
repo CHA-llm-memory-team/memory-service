@@ -6,6 +6,25 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parents[1] / "eval/contrast.jsonl"
 
 
+def pair_scores(rows):
+    """Count a pair only when both the update and the rejected proposal pass."""
+    pairs = {}
+    for row in rows:
+        key, variant = row["case_id"].rsplit("-", 1)
+        pair = pairs.setdefault(key, {})
+        if variant in pair:
+            raise ValueError("duplicate contrast variant")
+        pair[variant] = row["qwen"]["grade"]["values"]
+    if not pairs or any(set(pair) != {"change", "keep"} for pair in pairs.values()):
+        raise ValueError("incomplete contrast pair")
+    return dict(
+        pairs=len(pairs),
+        both=sum(all(p.values()) for p in pairs.values()),
+        change=sum(p["change"] for p in pairs.values()),
+        keep=sum(p["keep"] for p in pairs.values()),
+    )
+
+
 def contrast():
     owner = dict(tenant_id="team", subject_id="ann")
     tree = dict(owner, tree_id="main", source_id="user")

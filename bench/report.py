@@ -5,9 +5,10 @@ import gzip
 import json
 from collections import Counter
 
-from eval.baseline import load_cases, questions
+from eval.baseline import load_cases, questions, text_sha256
 from memory.service import ROOT, pack
 
+from .contrast import contrast, pair_scores
 from .run import OUT, score, stats
 from .stress import stress
 
@@ -79,10 +80,12 @@ def read_jsonl(path):
 
 
 def bundle(split, reps, use_qwen):
-    cases = load_cases() if split == "dev" else list(stress())
+    cases = list({"dev": load_cases, "stress": stress, "contrast": contrast}[split]())
     labels = {(c["id"], qid): gold for c in cases for qid, _, _, gold in questions(c)}
     directory = OUT / split
     meta = json.loads((directory / "summary.json").read_text(encoding="utf-8"))
+    if text_sha256(pack(cases).encode()) != meta["cases_digest"]:
+        raise ValueError("cases changed since the run")
     traces = []
     for system in meta["systems"]:
         for n in range(1, reps + 1):
@@ -104,6 +107,8 @@ def bundle(split, reps, use_qwen):
                     )
                     row["qwen"] = q
                 meta["results"][system][n - 1]["qwen"] = llm_stats(rows)
+                if split == "contrast":
+                    meta["results"][system][n - 1]["contrast"] = pair_scores(rows)
             traces.extend(rows)
     (RESULTS / f"{split}.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -116,12 +121,19 @@ def bundle(split, reps, use_qwen):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--qwen", action="store_true")
+    parser.add_argument(
+        "--contrast",
+        action="store_true",
+        help="Publish the separate single-run contrast experiment only",
+    )
     args = parser.parse_args()
     RESULTS.mkdir(exist_ok=True)
-    for split in ("dev", "stress"):
+    for split in ("contrast",) if args.contrast else ("dev", "stress"):
         path = OUT / split / "summary.json"
         reps = json.loads(path.read_text(encoding="utf-8"))["repeat"]
-        bundle(split, reps, split == "dev" and args.qwen)
+        if split == "contrast" and reps != 1:
+            parser.error("contrast requires --repeat 1")
+        bundle(split, reps, split == "contrast" or (split == "dev" and args.qwen))
     from .dashboard import build
 
     build()

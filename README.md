@@ -4,7 +4,7 @@
 
 Сервис хранит в SQLite версии фактов и их источники. Поддерживаемые формулировки перечислены в [словаре](memory/language.py). Клиент получает только подходящие к вопросу записи в пределах лимита.
 
-[Отчёт и разбор ошибок](design_doc.md) · [Решения](adr/) · [Скачать сравнение всех 100 ответов](https://raw.githubusercontent.com/CHA-llm-memory-team/memory-service/final-defense/results/dashboard.html)
+[Отчёт и разбор ошибок](design_doc.md) · [Решения](adr/) · [Сравнение ответов и 20 пар диалогов](https://raw.githubusercontent.com/CHA-llm-memory-team/memory-service/final-defense/results/dashboard.html)
 
 ## Запуск
 
@@ -21,7 +21,11 @@ python -m memory.demo
 
 На 100 открытых вопросах проверку статуса и значений прошли 90 ответов Qwen с сервисом, 74 с mem0 и 61 с историей. [Из 29 дополнительных совпадений](results/paired.json) 13 пришлись на вопросы после удаления, 4 на усечённые истории и 12 на остальные вопросы. Закрытые 30 историй недоступны.
 
-В эксперименте модель отвечала всегда. В демо клиент сам сообщает об отсутствии данных или просит уточнение. На 100 сохранённых запросах это позволяет пропустить 25 вызовов.
+На [20 парах диалогов](eval/contrast.jsonl) результат другой. Например, «лимит подняли» и «лимит не стали поднимать» должны приводить к разным ответам. В обеих версиях пары Qwen справилась в 6 случаях с сервисом, в 7 с историей и в 7 с mem0. Посмотреть обе записи можно на вкладке «20 пар».
+
+## Как проверить удаление
+
+`python -m bench.delivery` перебирает все 720 порядков доставки шести сообщений. В 144 из них просьба забыть город поступает раньше первой записи о нём. Проверяем, что город не вернулся, а язык примеров и его источник сохранились. Полная проверка запускается командой `python -m unittest discover -s eval`.
 
 <details>
 <summary>Проверить результаты и повторить эксперимент</summary>
@@ -42,6 +46,7 @@ python -m bench.run --systems history service
 python -m pip install -r requirements-comparison.txt
 python -m bench.run --systems history mem0 service
 python -m bench.run --systems history mem0 service --split stress
+python -m bench.run --systems history mem0 service --split contrast --repeat 1
 ```
 
 Для повторения генерации на Apple Silicon создайте отдельное окружение с MLX. Модель занимает около 840 МБ. Команда `bench.report` перезаписывает опубликованный снимок `results/`, выполняйте её в рабочей копии после обоих прогонов. Без MLX можно пересобрать только результаты правил командой `python -m bench.report`.
@@ -52,6 +57,8 @@ python3 -m venv .cache/agent
 HF_HOME=.cache/hf .cache/agent/bin/python -c 'from huggingface_hub import snapshot_download; snapshot_download("mlx-community/Qwen2.5-1.5B-Instruct-4bit", revision="8b403126fc14f14cfc99bb4cfa72ecbc129ea677", allow_patterns=["*.json","*.safetensors","merges.txt","*.jinja"])'
 HF_HOME=.cache/hf HF_HUB_OFFLINE=1 .cache/agent/bin/python -m bench.qwen --repeat 3
 python -m bench.report --qwen
+HF_HOME=.cache/hf HF_HUB_OFFLINE=1 .cache/agent/bin/python -m bench.qwen --split contrast --repeat 1
+python -m bench.report --contrast
 ```
 
 Если хранитель восстановит оригинальный `eval/.private/kt2-holdout-v1.zip`, отдельный запуск `python -m bench.run --systems history mem0 service --split heldout --unlock-kt4` проверит SHA-256 и оценит клиент на правилах. Содержимое и ответы закрытого набора в Git не попадают.
@@ -73,5 +80,7 @@ JSONL
 ```
 
 Организацию, владельца, деревья и канал задаёт вызывающая программа. Не выдавайте конечному пользователю доступ к файлу SQLite или параметрам запуска.
+
+Для операции `forget` используйте прямую просьбу об одном свойстве, например «Забудь мой город» или «Не храни мой псевдоним». Вопрос, отрицание удаления или несколько целей требуют уточнения. При `needs_clarification` сведения сохраняются.
 
 </details>

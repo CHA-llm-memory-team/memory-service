@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from bench.contrast import contrast, pair_scores
 from bench.replay import replay
 from bench.report import grade
 from bench.run import execute, measure
@@ -14,6 +15,35 @@ from eval.baseline import load_cases
 
 
 class Diagnostics(unittest.TestCase):
+    def test_only_second_message_differs_in_each_pair(self):
+        cases = list(contrast())
+        self.assertEqual(len({c["id"] for c in cases}), 40)
+        for update, keep in zip(cases[::2], cases[1::2], strict=True):
+            self.assertEqual(update["query"], keep["query"])
+            self.assertEqual(update["events"][:2], keep["events"][:2])
+            self.assertNotEqual(update["events"][2]["text"], keep["events"][2]["text"])
+            self.assertEqual(
+                dict(update["events"][2], text=""), dict(keep["events"][2], text="")
+            )
+            for a, b in [(update, keep), (keep, update)]:
+                target = str(a["expected"]["required_facts"][0]["value"])
+                self.assertIn(target, b["expected"]["forbidden_values"])
+
+    def test_paired_score_rejects_one_sided_success_and_missing_or_duplicate_rows(self):
+        def result(key, ok):
+            return dict(case_id=key, qwen=dict(grade=dict(values=ok)))
+
+        rows = [
+            result("x-change", True),
+            result("y-keep", True),
+            result("x-keep", False),
+            result("y-change", True),
+        ]
+        self.assertEqual(pair_scores(rows), dict(pairs=2, both=1, change=2, keep=1))
+        for broken in ([], rows[:-1], rows + rows[:1]):
+            with self.assertRaises(ValueError):
+                pair_scores(broken)
+
     def test_invalid_json_and_wrong_citation(self):
         gold = next(stress())["expected"]
         raw = '{"status":"ok","answer":"Тула","sources":["wrong"]}'
