@@ -5,7 +5,7 @@ import logging
 import os
 
 from eval.baseline import history_context, public_events
-from memory.language import extract, matches, topics
+from memory.language import extract, extract_v1, matches, topics
 from memory.service import ENC, ROOT, Memory, Scope, context
 
 
@@ -23,8 +23,8 @@ def principal(event):
 
 
 class Service:
-    def __init__(self):
-        self.memory = Memory()
+    def __init__(self, *, extractor=extract):
+        self.memory = Memory(extractor=extractor)
 
     def write(self, event):
         return self.memory.apply(principal(event), event)
@@ -113,7 +113,7 @@ class Mem0:
                     ev["tree_id"] == key[-1]
                     and (ev["tenant_id"], ev["subject_id"]) == key[:2]
                 ):
-                    for k in extract(ev["text"], ev["source_id"]):
+                    for k in extract_v1(ev["text"], ev["source_id"]):
                         if matches(k, selected):
                             hits.setdefault(k, []).append(mid)
             if len(hits) != 1 or len(selected) != 1:
@@ -159,7 +159,8 @@ def answer(query, blob):
     """Fixed reference client. For raw episodes, reconstruct state only from visible lines."""
     lines = [json.loads(line) for line in blob.splitlines()]
     if lines and "op" in lines[0]:
-        service = Service()
+        # The reference agent stays fixed when the tested service changes.
+        service = Service(extractor=extract_v1)
         owner = {k: query[k] for k in ("tenant_id", "subject_id")}
         try:
             for t in query["allowed_tree_ids"]:

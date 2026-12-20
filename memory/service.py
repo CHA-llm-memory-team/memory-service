@@ -146,7 +146,8 @@ def context(items, budget):
 
 
 class Memory:
-    def __init__(self, path=":memory:"):
+    def __init__(self, path=":memory:", *, extractor=extract):
+        self.extractor = extractor
         self.db = sqlite3.connect(path, timeout=5)
         self.db.executescript(SCHEMA)
 
@@ -220,7 +221,7 @@ class Memory:
                 status="blocked",
                 alert=dict(event_id=eid, source_id=source, reason=reason),
             )
-        facts = extract(event["text"], source)
+        facts = self.extractor(event["text"], source)
         if any(key.startswith("сервер ") for key in facts):
             # Keep the first spelling even after deletion. SQLite's NOCASE
             # does not fold Cyrillic. The last mention in a message wins.

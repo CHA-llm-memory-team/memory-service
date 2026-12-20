@@ -6,6 +6,8 @@ from functools import lru_cache
 
 from pymorphy3 import MorphAnalyzer
 
+from .decisions import committed
+
 # Attribute names are part of the adapter, not supplied in a write request.
 TOPICS = {
     "город проживания": r"живу|переехал[аи]?|город\w*",
@@ -215,12 +217,24 @@ RULES = [
 ]
 
 
-def extract(text, source):
+def extract_v1(text, source):
+    """Original message-level policy for the frozen reference clients."""
     text = text.strip()
     if re.search(
         r"возможно|обсуждаем|переход .+ отменён|не утвердили|не принято", text, re.I
     ):
         return {}
+    return _values(text, source)
+
+
+def extract(text, source):
+    text = text.strip()
+    if text.startswith("{"):
+        return _values(text, source)
+    return committed(text, lambda clause: _values(clause, source), morph())
+
+
+def _values(text, source):
     if text.startswith("{"):
         try:
             obj = json.loads(text)
