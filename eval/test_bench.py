@@ -87,3 +87,24 @@ class Diagnostics(unittest.TestCase):
                 )
             )
         )
+
+    def test_paired_results_use_the_same_question_once(self):
+        from bench.dashboard import compare
+
+        def row(answer, sources):
+            return dict(passed=answer, sources=sources, truncated=False)
+
+        run = {"history": row(False, ["event0"]), "service": row(True, ["control"])}
+        group = compare([dict(former=["event0"], runs={"1": run})], list(run), 1)
+        self.assertEqual(group["pairs"], {"service": 1})
+        self.assertEqual(group["groups"]["deleted"]["history_old_source"], 1)
+        self.assertEqual(group["groups"]["deleted"]["service_old_source"], 0)
+        run["service"].update(demo_reply="Нет данных.", passed=False)
+        group = compare([dict(former=["event0"], runs={"1": run})], list(run), 1)
+        self.assertEqual(group["pairs"], {"neither": 1})
+        self.assertEqual(
+            group["skipped_by_demo"], {"questions": 1, "original_failures": 1}
+        )
+        run["history"]["truncated"] = True
+        with self.assertRaises(ValueError):
+            compare([dict(former=["event0"], runs={"1": run})], list(run), 1)

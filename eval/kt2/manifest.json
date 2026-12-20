@@ -67,7 +67,7 @@
     "eval/validate.py": "ec5a9940e81c2b8a547adb105a9842c63f39255c1f790152de0b6e2ddb2692c7",
     "eval/check_kt2.py": "ebb1e83ce3af2d70051af639d282e0c7b25ab035b3487902627e0cf3ee357199",
     "eval/kt2/answer_instructions.txt": "4da1206b8dac674d84bdcad9ce7a4fd0a13d9f00a5f0582793b38e716a796756",
-    "design_doc.md": "97513049b56838acad64a0fdc92bc5c43c43b1906fe001c58de694de68226042",
+    "design_doc.md": "647db419fa42b70d7d2a7ffa73f19bd27388bcfd617135aed79728868086f6bc",
     "eval/kt2/protocol.json": "10b32b110919547ca50a81be8a342dccac0ded2aaf14fb35d9134adf1b9d62a1"
   },
   "documentation_revisions": [
@@ -95,6 +95,17 @@
       "change": "Отчёт local-v1. В проверке Markdown исключены файлы сторонних пакетов в .venv, .cache и .git. Прежние версии доступны в dfcd3a7. Набор, разметка, протокол, критерии валидации историй и оценщик КТ2 сохранены.",
       "previous_validate_sha256": "d3f96440a24dfeb210665521640342e849e6eff79098416661d3422b8072a71e",
       "validate_sha256": "ec5a9940e81c2b8a547adb105a9842c63f39255c1f790152de0b6e2ddb2692c7"
+    },
+    {
+      "revision": "1.1",
+      "date": "2026-12-20",
+      "files": [
+        "README.md",
+        "design_doc.md"
+      ],
+      "previous_design_sha256": "97513049b56838acad64a0fdc92bc5c43c43b1906fe001c58de694de68226042",
+      "design_sha256": "647db419fa42b70d7d2a7ffa73f19bd27388bcfd617135aed79728868086f6bc",
+      "change": "Попарный разбор 100 вопросов по сохранённым трассам. Данные и оценщик КТ2 прежние."
     }
   ]
 }

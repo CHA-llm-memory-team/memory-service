@@ -1,0 +1,104 @@
+[
+  {
+    "groups": {
+      "other": {
+        "questions": 83,
+        "history": 61,
+        "service": 73,
+        "mem0": 62
+      },
+      "deleted": {
+        "questions": 13,
+        "history_old_source": 13,
+        "history": 0,
+        "service_old_source": 0,
+        "service": 13,
+        "mem0_old_source": 0,
+        "mem0": 8
+      },
+      "truncated": {
+        "questions": 4,
+        "history": 0,
+        "service": 4,
+        "mem0": 4
+      }
+    },
+    "pairs": {
+      "both": 61,
+      "neither": 10,
+      "service": 29
+    },
+    "skipped_by_demo": {
+      "questions": 25,
+      "original_failures": 8
+    }
+  },
+  {
+    "groups": {
+      "other": {
+        "questions": 83,
+        "history": 61,
+        "service": 73,
+        "mem0": 62
+      },
+      "deleted": {
+        "questions": 13,
+        "history_old_source": 13,
+        "history": 0,
+        "service_old_source": 0,
+        "service": 13,
+        "mem0_old_source": 0,
+        "mem0": 8
+      },
+      "truncated": {
+        "questions": 4,
+        "history": 0,
+        "service": 4,
+        "mem0": 4
+      }
+    },
+    "pairs": {
+      "both": 61,
+      "neither": 10,
+      "service": 29
+    },
+    "skipped_by_demo": {
+      "questions": 25,
+      "original_failures": 8
+    }
+  },
+  {
+    "groups": {
+      "other": {
+        "questions": 83,
+        "history": 61,
+        "service": 73,
+        "mem0": 62
+      },
+      "deleted": {
+        "questions": 13,
+        "history_old_source": 13,
+        "history": 0,
+        "service_old_source": 0,
+        "service": 13,
+        "mem0_old_source": 0,
+        "mem0": 8
+      },
+      "truncated": {
+        "questions": 4,
+        "history": 0,
+        "service": 4,
+        "mem0": 4
+      }
+    },
+    "pairs": {
+      "both": 61,
+      "neither": 10,
+      "service": 29
+    },
+    "skipped_by_demo": {
+      "questions": 25,
+      "original_failures": 8
+    }
+  }
+]

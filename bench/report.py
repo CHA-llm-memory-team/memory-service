@@ -84,7 +84,6 @@ def bundle(split, reps, use_qwen):
     directory = OUT / split
     meta = json.loads((directory / "summary.json").read_text(encoding="utf-8"))
     traces = []
-    examples = []
     for system in meta["systems"]:
         for n in range(1, reps + 1):
             rows = read_jsonl(directory / f"{system}-{n}.jsonl")
@@ -106,32 +105,12 @@ def bundle(split, reps, use_qwen):
                     row["qwen"] = q
                 meta["results"][system][n - 1]["qwen"] = llm_stats(rows)
             traces.extend(rows)
-            for r in rows:
-                if (
-                    n == 1
-                    and split == "dev"
-                    and r["case_id"]
-                    in (
-                        "kt1-09",
-                        "kt1-10",
-                        "kt2-dev-029",
-                        "kt1-03",
-                        "kt1-13",
-                        "kt1-20",
-                        "kt2-dev-014",
-                        "kt2-dev-027",
-                        "kt2-dev-004",
-                    )
-                    and r["question_id"] == "final"
-                ):
-                    examples.append(dict(r, expected=labels[r["case_id"], "final"]))
     (RESULTS / f"{split}.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     (RESULTS / f"{split}.jsonl.gz").write_bytes(
         gzip.compress("".join(pack(r) + "\n" for r in traces).encode(), mtime=0)
     )
-    return meta, examples
 
 
 def main():
@@ -139,19 +118,13 @@ def main():
     parser.add_argument("--qwen", action="store_true")
     args = parser.parse_args()
     RESULTS.mkdir(exist_ok=True)
-    data = {}
     for split in ("dev", "stress"):
         path = OUT / split / "summary.json"
         reps = json.loads(path.read_text(encoding="utf-8"))["repeat"]
-        meta, cases = bundle(split, reps, split == "dev" and args.qwen)
-        data[split] = meta["results"]
-        if cases:
-            data["cases"] = cases
-    template = (ROOT / "bench/template.html").read_text(encoding="utf-8")
-    (RESULTS / "dashboard.html").write_text(
-        template.replace("/*DATA*/", pack(data).replace("<", r"\u003c")),
-        encoding="utf-8",
-    )
+        bundle(split, reps, split == "dev" and args.qwen)
+    from .dashboard import build
+
+    build()
 
 
 if __name__ == "__main__":

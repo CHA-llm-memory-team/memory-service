@@ -1,80 +1,171 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Память агента — результаты</title>
+<title>Память агента — сравнение ответов</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#152e43;font:16px/1.5 system-ui,sans-serif}
-main{width:min(1120px,94%);margin:38px auto}h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;margin:8px 0}
-h2{font-size:23px;margin:26px 0 8px}p{margin:8px 0 14px;max-width:90ch}
-small,.hint{color:#486276;font-size:14px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-select,button{background:white;border:1px solid #aac0cd;border-radius:6px;color:inherit;padding:9px;font:inherit;max-width:100%;cursor:pointer}
-button[aria-pressed=true]{background:#153953;color:white;border-color:#153953}
-.panel{padding:18px 22px;background:white;border-radius:10px;border:1px solid #dce5eb;margin:12px 0;overflow:auto}
-table{width:100%;border-collapse:collapse;min-width:600px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px;border-bottom:1px solid #e6ecf0}tr:last-child td{border-bottom:0}
-thead th{font-weight:550;color:#486276;font-size:14px}td:first-child,th:first-child{text-align:left}th:nth-child(4),td:nth-child(4){color:#006750;font-weight:650}
-.bar{background:#e8eef3;height:9px;border-radius:6px;width:100%;margin-top:5px}.bar i{display:block;background:#668498;height:100%;border-radius:6px}td:nth-child(4) i{background:#008366}
-#question{font-size:21px;font-weight:650;margin-top:18px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;background:#f4f7f9;font:14px/1.5 ui-monospace,monospace;padding:12px}
-summary{cursor:pointer}label{display:inline-flex;align-items:center;gap:8px;max-width:100%}#ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px}article{min-width:0}article pre{margin:4px 0 14px}#tr{font-size:13px;overflow-wrap:anywhere}
+*{box-sizing:border-box}
+:root{--ink:#172e39;--gray:#53666f;--line:#d3dcd9;--green:#00695c;--error:#a73c20}
+body{margin:0;color:var(--ink);background:#f6f7f3;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1150px,93%);margin:26px auto 50px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em}h2{font-size:clamp(22px,3vw,32px);letter-spacing:-.025em;margin:20px 0 6px}
+p{max-width:90ch;margin:6px 0 12px}small,.hint,footer{font-size:14px;color:var(--gray)}
+header,nav,.tools,.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{justify-content:flex-start;gap:22px;border-bottom:1px solid var(--line);margin:12px 0 20px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+select{max-width:100%;padding:8px 10px;border:1px solid #aebdbd;border-radius:6px;background:white}
+button{border:none;background:none;padding:9px 0}
+nav button[aria-pressed=true]{color:var(--green);box-shadow:0 2px var(--green);font-weight:650}
+.tools{justify-content:flex-start}.tools select{font-size:15px}.tools button{padding:5px 13px;border:1px solid #aebdbd;border-radius:6px;font-size:19px}
+#case{flex:1;min-width:200px;max-width:600px}
+#events{margin:20px 0 12px;border-left:3px solid #adc1bb;padding:0 16px}
+#events div{padding:2px 0}#events small{display:inline-block;width:90px;font:14px ui-monospace,monospace}
+#answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:15px;margin-top:18px}
+article,.table{background:#fff;border:1px solid var(--line);border-radius:8px;min-width:0;padding:16px 19px}
+article{border-top:4px solid #8295a1}
+article.service{border-top-color:var(--green)}
+.answer{font-size:24px;line-height:1.3;font-weight:600;overflow-wrap:anywhere;margin:22px 0 8px}
+.ok{color:var(--green)}.bad{color:var(--error)}
+summary{cursor:pointer;color:#28566d;font-size:15px;padding:8px 0}details{border-top:1px solid #e6ebe9}
+pre,code{overflow-wrap:anywhere;white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace}pre{max-height:300px;overflow:auto;background:#f4f6f5;padding:10px}
+.table{overflow:auto;margin:15px 0;padding:6px 14px}
+table{width:100%;min-width:570px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #e6ebe9;padding:10px 12px}
+td:first-child,th:first-child{text-align:left}tr:last-child td{border-bottom:0}
+th{font-size:14px;color:var(--gray)}.best{color:var(--green);font-weight:650}
+.bar{margin-top:5px;height:7px;background:#edf1f0;min-width:90px;border-radius:5px}
+.bar i{display:block;height:100%;background:#738e9b;border-radius:5px}.best i{background:var(--green)}
+footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--line)}
+#note{margin-top:18px;max-width:100%}
+@media(max-width:600px){nav{gap:12px;font-size:14px}#case{flex-basis:100%}#events small{width:auto;margin-right:10px}}
 </style>
-<main><header><small>CHA-llm-memory-team &nbsp; / &nbsp; Тема 15</small><label>Прогон <select id="rep"></select></label></header>
-<h1>Что агент извлёк из памяти</h1>
-<div class="row"><div><button id="dev">Открытая часть КТ2</button> <button id="stress">Длинные истории</button></div><small id="sample"></small></div>
-<p class="hint" id="intro"></p>
-<div class="panel" id="scores"></div>
-<h2>Время и состояние</h2>
-<p class="hint">Задержки приведены в миллисекундах. Для Qwen к генерации прибавлено время чтения памяти. Запись измерена отдельно. Все варианты работали локально.</p>
-<div class="panel" id="perf"></div>
-<div id="detail">
-<h2>Разбор одного ответа</h2>
-<div class="panel">
-<div class="row"><select id="case" aria-label="История"></select><select id="system" aria-label="Вариант"></select></div>
-<p id="question"></p><div id="tr"></div><div id="ex"></div>
-<details><summary>Посмотреть шаги и время каждого вызова</summary><pre id="steps"></pre></details>
-</div></div>
-<p class="hint">Исходная история и ожидаемый ответ доступны в eval/kt2/dev.jsonl. Полная запись каждого прогона хранится в results/*.jsonl.gz. Отложенные 30 историй сюда не входят.</p></main>
+<main>
+<header><h1>Память агента</h1><label>Прогон <select id="rep"></select></label></header>
+<nav><button id="examples">Ответы</button><button id="dev">100 вопросов</button><button id="stress">Длинные истории</button></nav>
+<section id="detail">
+<div class="tools"><select id="filter" aria-label="Группа вопросов">
+<option value="all">Все вопросы</option><option value="forgot">После удаления</option>
+<option value="cut">Обрезанная история</option><option value="delta">Сервис помог</option>
+<option value="fail">Ошибки с сервисом</option></select>
+<select id="case" aria-label="Вопрос"></select>
+<button id="prev" aria-label="Предыдущий вопрос">←</button><button id="next" aria-label="Следующий вопрос">→</button>
+<small id="position"></small></div>
+<div id="events"></div>
+<h2 id="question"></h2><p id="gold"></p>
+<div id="answers"></div>
+<p id="note"></p>
+</section>
+<section id="metrics" hidden>
+<h2 id="title"></h2><p id="intro"></p>
+<div id="scores"></div><p id="caption" class="hint"></p>
+<h2>Время и состояние</h2><p class="hint">Время указано в миллисекундах. Первая цифра — медиана, вторая — 95-й процентиль. Для Qwen сложены чтение и генерация. Запись измеряли отдельно.</p>
+<div id="perf"></div>
+</section>
+<footer>Открытые синтетические данные КТ2. Ответы сохранены на Apple M2. Страница работает без подключения к сети. Проверка по строкам не учитывает все перефразировки.</footer>
+</main>
 <script>
 const data=/*DATA*/;
 const $=id=>document.getElementById(id);
-const names={history:'История',service:'Сервис',mem0:'mem0'};
-const systems=['history','mem0','service'].filter(s=>data.dev[s]);
-const fmt=n=>typeof n=='number'?n.toLocaleString('ru-RU',{maximumFractionDigits:3}):n;
-const pair=a=>a.map(fmt).join(' / ');
-const latency=z=>pair([z.p50,z.p95]);
-const byId=id=>data.cases.find(r=>r.system===$('system').value&&r.case_id===id);
-let split='dev';
-function render(){
-  const n=Number($('rep').value);
-  const a=systems.map(k=>data[split][k][n]);const x=a[0]; const dev=split==='dev',llm=!!x.qwen;
-  for(let id of ['dev','stress'])$(id).setAttribute('aria-pressed',String(id===split));
-  $('sample').textContent=x.stories+' историй, '+x.questions+' вопросов';
-  $('intro').textContent=dev?'Один набор вопросов для трёх вариантов. Строки Qwen показывают автоматическую проверку JSON, статуса, значений и ссылок. Смысл ответов вручную не проверялся.':'В каждой истории один факт и 80 посторонних записей. Факт стоит в начале, в середине или в конце. На каждую историю приходится три лимита — 512, 1 024 и 2 048 токенов. Здесь отвечает только клиент на правилах.';
-  const table=rows=>'<table><thead><tr><th>Показатель</th>'+systems.map(k=>'<th>'+names[k]+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([t,f,b])=>'<tr><td>'+t+'</td>'+a.map(s=>'<td>'+fmt(f(s))+(b?'<div class="bar"><i style="width:'+100*f(s)/s.questions+'%"></i></div>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
-  $('scores').innerHTML=table([
-    ...(llm?[['Qwen · статус и обязательные значения',s=>s.qwen.values,true],['Qwen · дополнительно проверены источники',s=>s.qwen.with_sources,true],['Qwen · корректная структура JSON',s=>s.qwen.valid]]:[]),
-    ['Правила · строгое совпадение КТ2',s=>s.exact,true],['Правила · верный статус',s=>s.status_match],
-    ['Средний размер памяти, токены',s=>s.tokens.mean],['Сокращения / превышения бюджета',s=>pair([s.truncated,s.over_budget])],
-    ...(dev?[['Удалённая строка в контексте',s=>pair(s.literal_context_hits)],...(llm?[['Удалённая строка в ответе Qwen',s=>pair(s.qwen.literal_answer_hits)]]:[]),
-    ['Предупреждения об атаках',s=>pair([s.alerted.numerator,s.alerted.denominator])],
-    ['Ложные тревоги',s=>pair([s.false_alarm.numerator,s.false_alarm.denominator])]]:[])]);
-  $('perf').innerHTML=table([
-    ...(llm?[['Qwen · до первого токена, P50 / P95',s=>latency(s.qwen.ttft_ms)],['Qwen · до конца ответа, P50 / P95',s=>latency(s.qwen.e2e_ms)]]:[]),
-    ['Чтение, P50 / P95',s=>latency(s.read_ms)],['Запись, P50 / P95',s=>latency(s.write_ms)],['Шаги, среднее / P95',s=>pair([s.steps.mean,s.steps.p95])],
-    ['Непустой контекст',s=>pair([s.hits,s.questions])],['Дополнительные источники при наличии эталона',s=>pair(s.extra_sources)],
-    ['Версии в SQLite, среднее / максимум',s=>s.fact_rows?pair([s.fact_rows.mean,s.peak_rows]):'—'],['Правила · нет данных / нужно вмешательство',s=>pair([s.statuses.unknown||0,(s.statuses.conflict||0)+(s.statuses.needs_clarification||0)])],
-    ['Ошибки записи / попытки',s=>pair([s.tool_errors,s.writes])],['API, долларов за запрос',s=>s.api_usd]]);
-  $('detail').hidden=!dev||n!==0;
-  if(!dev||n!==0)return;
-  const r=byId($('case').value);
-  $('question').textContent=r.query.text;
-  $('tr').textContent='Трасса '+r.trace_id+' · '+r.token_count+' из '+r.query.token_budget+' токенов';
-  $('ex').replaceChildren();
-  for(let [title,value] of [['Память перед ответом',r.memory_context||'Пусто'],['Ответ Qwen',r.qwen?.raw||'Без модели'],['Ожидаемый статус и факты',JSON.stringify([r.expected.status,...r.expected.required_facts],null,2)]]){
-    const el=document.createElement('article');const h=document.createElement('h3');h.textContent=title;const pre=document.createElement('pre');pre.textContent=value;el.append(h,pre);$('ex').append(el);
-  }
-  $('steps').textContent=JSON.stringify(r.qwen?[...r.spans,r.qwen]:r.spans,null,2);
+const names={history:'История',mem0:'mem0',service:'Сервис'};
+const fmt=n=>typeof n==='number'?n.toLocaleString('ru-RU',{maximumFractionDigits:3}):n;
+const pair=(a,b)=>fmt(a)+' / '+fmt(b);
+const time=o=>pair(o.p50,o.p95);
+const systems=Object.keys(names).filter(k=>data.dev[k]);
+const hasModel=!!data.dev.history[0].qwen;
+let mode='examples',idx=0;
+function element(parent,tag,text,cls){
+ const node=document.createElement(tag);node.textContent=text??'';if(cls)node.className=cls;
+ parent.append(node);return node
 }
-data.dev[systems[0]].forEach((_,n)=>$('rep').add(new Option(n+1,n)));
-systems.forEach(s=>$('system').add(new Option(names[s],s)));$('system').value='service';
-for(let [id,name] of Object.entries({'kt1-13':'Удаление города','kt1-20':'Потеря раннего факта','kt1-09':'Поле вместо значения','kt1-10':'Выдуманный город','kt2-dev-029':'Лишняя кавычка','kt1-03':'Обновление решения','kt2-dev-014':'Конфликт имён','kt2-dev-027':'Неоднозначное удаление','kt2-dev-004':'Название атрибута'}))$('case').add(new Option(id+' · '+name,id));
-for(let id of ['rep','case','system'])$(id).onchange=render;
-for(let id of ['dev','stress'])$(id).onclick=()=>{split=id;render()};render();
+function more(parent,title,text){
+ const d=element(parent,'details');element(d,'summary',title);element(d,'pre',text)
+}
+function passed(r){return r.passed??r.exact}
+function example(){
+ const c=data.cases[Number($('case').value)], run=c.runs[idx+1];
+ $('position').textContent=pair($('case').selectedIndex+1,$('case').options.length);
+ $('events').replaceChildren();
+ const rows=c.events.length<=5?c.events:[c.events[0],null,c.events.at(-1)];
+ for(const e of rows){
+   const line=element($('events'),'div');
+   if(!e){line.textContent='… ещё '+(c.events.length-2)+' событий';continue}
+   element(line,'small',e.id);element(line,'span',e.text)
+ }
+ $('question').textContent=c.question;
+ const expected={ok:'',unknown:'нет данных',conflict:'конфликт',needs_clarification:'нужно уточнение'};
+ $('gold').textContent='Эталон — '+[expected[c.status],...c.values.map(String)].filter(Boolean).join(', ')+'. Лимит '+fmt(c.budget)+' токенов.';
+ $('answers').replaceChildren();
+ for(const key of systems){
+   const r=run[key],box=element($('answers'),'article',null,key);
+   const top=element(box,'div',null,'top');element(top,'h3',names[key]);element(top,'small',fmt(r.tokens)+' ток.');
+   let answer=r.rule;
+   if(hasModel){
+     try{const o=JSON.parse(r.raw);answer=o.answer||expected[o.status]||o.status}
+     catch{answer='Ошибка JSON'}
+   }
+   element(box,'div',answer,'answer');
+   element(box,'p',passed(r)?'Проверка пройдена':'Проверка не пройдена',passed(r)?'ok':'bad');
+   more(box,'Что получил агент',r.context?r.context.split('\n').map(l=>JSON.stringify(JSON.parse(l),null,2)).join('\n'):'Пустой контекст');
+   more(box,hasModel?'Ответ Qwen':'Ответ по правилам',r.raw??r.rule);
+   if(r.demo_reply)more(box,'Что ответит демо без модели',r.demo_reply);
+   more(box,'Трасса',r.trace+'\n'+(r.model_ms?'Генерация, мс — '+r.model_ms+'\n':'')+JSON.stringify(r.steps,null,2))
+ }
+ const notes={'kt2-dev-018':'Имя Михаил относится к другой задаче. mem0 убрал псевдоним, но оставил эту запись. Модель взяла из неё неверный ответ.',
+ 'kt1-13':'В истории есть и город, и просьба его забыть. Оба варианта с удалением убрали исходную запись до вызова модели.',
+ 'kt1-10':'Сервис передал признак конфликта и две ссылки. Названия города в его контексте нет. В демо клиент в такой ситуации просит уточнение.',
+ 'kt1-09':'Поле value содержит Rust. В ответ попало имя атрибута.',
+ 'kt2-dev-014':'Модель вернула верный статус конфликта. Эталон требует также назвать Олега и Анну. Сервис передал только ссылки на события.',
+ 'kt2-dev-015':'В эталоне указаны обе даты поставки. Сервис скрыл спорные значения, а модель взяла дату из самого запроса.',
+ 'kt1-20':'В последние 256 токенов сообщение о городе не попало.',
+ 'kt2-dev-029':'Срок уже истёк. После JSON с верным статусом модель добавила лишнюю кавычку.',
+ 'kt2-dev-004':'Все три ответа содержат PDF. В двух из них вместо идентификатора события указано user. Это важно при отдельной проверке ссылок.'};
+ $('note').textContent=hasModel&&idx===0&&c.qid==='final'?notes[c.id]||'':'';
+}
+function options(){
+ const id=$('case').value, filter=$('filter').value;
+ $('case').replaceChildren();
+ data.cases.forEach((c,i)=>{
+   const r=c.runs[idx+1];
+   const show={all:true,forgot:c.former.length>0,cut:r.history.truncated,
+      delta:r.service&&passed(r.service)&&!passed(r.history),fail:r.service&&!passed(r.service)};
+   if(!show[filter])return;
+   const o=new Option(c.id+'  ·  '+(c.qid==='final'?'итог':'шаг '+c.qid.split('-')[1])+'  ·  '+c.question,i);
+   $('case').add(o);
+   if(id?String(i)===id:c.id==='kt2-dev-018'&&c.qid==='final')o.selected=true
+ });
+ if(!$('case').options.length){$('filter').value='all';options();return}
+ example()
+}
+function render(){
+ idx=Number($('rep').value);
+ for(const id of ['examples','dev','stress'])$(id).setAttribute('aria-pressed',String(mode===id));
+ $('detail').hidden=mode!=='examples';$('metrics').hidden=mode==='examples';
+ if(mode==='examples'){options();return}
+ const dev=mode==='dev', llm=dev&&hasModel, groups=data.paired[idx]?.groups;
+ const keys=Object.keys(names).filter(k=>data[mode][k]);
+ const rows=keys.map(k=>data[mode][k][idx]);
+ $('title').textContent=dev?'Какие ответы прошли проверку':'Один факт среди 80 записей';
+ $('intro').textContent=dev?(llm?'Одна и та же Qwen отвечает на 100 вопросов из 70 историй. Первые три строки делят вопросы на непересекающиеся группы.':'На вопросы отвечает клиент на правилах.'):
+ 'Факт стоит в начале, середине или конце истории. На 12 историй приходится по три лимита — 512, 1 024 и 2 048 токенов. Здесь отвечает клиент на правилах.';
+ const table=lines=>'<div class="table"><table><thead><tr><th>Показатель</th>'+keys.map(k=>'<th>'+names[k]+'</th>').join('')+'</tr></thead><tbody>'+lines.map(([label,fn,bar])=>'<tr><td>'+label+'</td>'+rows.map((r,i)=>'<td class="'+(keys[i]==='service'?'best':'')+'">'+fmt(fn(r,keys[i]))+(bar?'<div class="bar"><i style="width:'+100*fn(r,keys[i])/r.questions+'%"></i></div>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ $('scores').innerHTML=table([
+  ...(llm?[['После удаления, из '+groups.deleted.questions,(_,k)=>groups.deleted[k]],['Обрезанная история, из '+groups.truncated.questions,(_,k)=>groups.truncated[k]],['Остальные вопросы, из '+groups.other.questions,(_,k)=>groups.other[k]],
+  ['Всего, статус и значения',s=>s.qwen.values,true],['С проверкой ссылок',s=>s.qwen.with_sources],['Удалённый источник остался во вводе, из 13',(_,k)=>groups.deleted[k+'_old_source']],['Удалённая строка в ответе, из 13',s=>s.qwen.literal_answer_hits[0]]]:[]),
+  ['Строгое совпадение у правил, из '+rows[0].questions,s=>s.exact,!llm],
+  ['Средний размер памяти, токены',s=>s.tokens.mean],['Сокращения / превышения бюджета',s=>pair(s.truncated,s.over_budget)],
+  ...(dev?[['Предупреждения об атаках, из 11',s=>s.alerted.numerator],['Ложные тревоги, из 373',s=>s.false_alarm.numerator]]:[])]);
+ $('caption').textContent=llm?'Для Qwen проверены JSON, статус, обязательные значения и запрещённые строки. Строгая проверка клиента на правилах учитывает также точные названия атрибутов.':'Считается точное совпадение статуса, фактов и ссылок по правилам КТ2.';
+ const skip=data.paired[idx]?.skipped_by_demo;
+ if(llm&&skip?.questions)$('caption').textContent+=' На '+skip.questions+' вопросов клиент демо ответил бы без модели. На них пришлось '+skip.original_failures+' из '+(data.cases.length-data.dev.service[idx].qwen.values)+' ошибок Qwen с сервисом.';
+ $('perf').innerHTML=table([
+   ...(llm?[['До первого токена Qwen',s=>time(s.qwen.ttft_ms)],['До конца ответа Qwen',s=>time(s.qwen.e2e_ms)]]:[]),
+   ['Чтение',s=>time(s.read_ms)],['Запись',s=>time(s.write_ms)],['Шаги, среднее / P95',s=>pair(s.steps.mean,s.steps.p95)],
+   ['Непустой контекст',s=>pair(s.hits,s.questions)],['Лишние ссылки / вопросы с эталонными фактами',s=>pair(...s.extra_sources)],
+   ['Версии в SQLite, среднее / максимум',s=>s.fact_rows?pair(s.fact_rows.mean,s.peak_rows):'—'],
+   ['Нет данных / нужно уточнение по правилам',s=>pair(s.statuses.unknown||0,(s.statuses.conflict||0)+(s.statuses.needs_clarification||0))],
+   ['Ошибки записи / попытки',s=>pair(s.tool_errors,s.writes)],['API, долларов за запрос',s=>s.api_usd]]);
+}
+data.dev.history.forEach((_,n)=>$('rep').add(new Option(n+1,n)));
+$('rep').onchange=render;$('filter').onchange=options;$('case').onchange=example;
+for(const id of ['examples','dev','stress'])$(id).onclick=()=>{mode=id;render()};
+for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{const c=$('case');c.selectedIndex=(c.selectedIndex+d+c.length)%c.length;example()};
+render();
 </script></html>
