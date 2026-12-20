@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
@@ -234,6 +235,11 @@ class Memory:
 
     def _forget(self, scope, text, at):
         sql = self.db.execute
+        # A contradictory command is not consent to erase the matching field.
+        if re.search(
+            r"\bне\s+(?:забу|удал|стира|забы)|\b(?:удали|забудь)\s+не\b", text, re.I
+        ):
+            return dict(status="needs_clarification", forget_ack=False)
         selected = topics(text)
         known = sql(
             "SELECT key FROM facts WHERE scope=? UNION SELECT key FROM barriers WHERE scope=?",

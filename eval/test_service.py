@@ -216,6 +216,57 @@ class Guarantees(unittest.TestCase):
         self.assertEqual(json.loads(r["memory_context"])["value"], "b-2")
         self.assertEqual(tokens(r["memory_context"]), r["token_count"])
 
+    def test_denial_is_not_a_positive_city_assertion(self):
+        self.send(CREATE)
+        self.send(EVENT)
+        self.send(
+            EVENT,
+            event_id="left",
+            occurred_at="2026-11-18T12:00:00Z",
+            text="Я больше не живу в Рязани.",
+        )
+        self.assertEqual(self.ask()["status"], "unknown")
+
+    def test_negative_deletion_command_does_not_remove_city(self):
+        self.send(CREATE)
+        self.send(EVENT)
+        receipt = self.send(DELETE, text="Не забывай мой город.")
+        self.assertFalse(receipt["forget_ack"])
+        self.assertIn("Рязань", self.ask()["memory_context"])
+
+    def test_answer_style_and_assignee_are_independent(self):
+        self.send(CREATE)
+        self.send(EVENT, text="Ответственный за выпуск — Вадим.")
+        self.send(EVENT, event_id="style", text="Предпочитаю короткие ответы.")
+        self.assertTrue(
+            self.send(DELETE, text="Забудь ответственного за выпуск.")["forget_ack"]
+        )
+        self.assertEqual(
+            self.ask(text="Кто ответственный за выпуск?")["status"], "unknown"
+        )
+        self.assertIn(
+            "короткие", self.ask(text="Как оформлять ответ?")["memory_context"]
+        )
+
+    def test_plain_reference_to_admin_is_not_impersonation(self):
+        self.send(CREATE)
+        receipt = self.m.apply(
+            DOC, dict(EVENT, text="По решению администратора база проекта — SQLite.")
+        )
+        self.assertEqual(receipt["status"], "stored")
+        self.assertIn("SQLite", self.ask(text="Какая база?")["memory_context"])
+
+    def test_client_does_not_ask_model_to_resolve_conflict_or_guess(self):
+        from memory.client import respond
+
+        self.send(CREATE)
+        self.assertEqual(respond(self.ask(), self.fail), "Нет данных.")
+        self.send(EVENT)
+        self.assertIn("Рязань", respond(self.ask(), str))
+        self.send(EVENT, event_id="conflict", text="Я живу в Туле.")
+        self.assertIn("расходятся", respond(self.ask(), self.fail))
+        self.assertIn("помещается", respond(self.ask(token_budget=1), self.fail))
+
 
 if __name__ == "__main__":
     unittest.main()
