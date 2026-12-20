@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Память агента — результаты</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#152e43;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1120px,94%);margin:38px auto}h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;margin:8px 0}
+h2{font-size:23px;margin:26px 0 8px}p{margin:8px 0 14px;max-width:90ch}
+small,.hint{color:#486276;font-size:14px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+select,button{background:white;border:1px solid #aac0cd;border-radius:6px;color:inherit;padding:9px;font:inherit;max-width:100%;cursor:pointer}
+button[aria-pressed=true]{background:#153953;color:white;border-color:#153953}
+.panel{padding:18px 22px;background:white;border-radius:10px;border:1px solid #dce5eb;margin:12px 0;overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:600px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px;border-bottom:1px solid #e6ecf0}tr:last-child td{border-bottom:0}
+thead th{font-weight:550;color:#486276;font-size:14px}td:first-child,th:first-child{text-align:left}th:nth-child(4),td:nth-child(4){color:#006750;font-weight:650}
+.bar{background:#e8eef3;height:9px;border-radius:6px;width:100%;margin-top:5px}.bar i{display:block;background:#668498;height:100%;border-radius:6px}td:nth-child(4) i{background:#008366}
+#question{font-size:21px;font-weight:650;margin-top:18px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;background:#f4f7f9;font:14px/1.5 ui-monospace,monospace;padding:12px}
+summary{cursor:pointer}label{display:inline-flex;align-items:center;gap:8px;max-width:100%}#ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px}article{min-width:0}article pre{margin:4px 0 14px}#tr{font-size:13px;overflow-wrap:anywhere}
+</style>
+<main><header><small>CHA-llm-memory-team &nbsp; / &nbsp; Тема 15</small><label>Прогон <select id="rep"></select></label></header>
+<h1>Что агент извлёк из памяти</h1>
+<div class="row"><div><button id="dev">Открытая часть КТ2</button> <button id="stress">Длинные истории</button></div><small id="sample"></small></div>
+<p class="hint" id="intro"></p>
+<div class="panel" id="scores"></div>
+<h2>Время и состояние</h2>
+<p class="hint">Задержки приведены в миллисекундах. Для Qwen к генерации прибавлено время чтения памяти. Запись измерена отдельно. Все варианты работали локально.</p>
+<div class="panel" id="perf"></div>
+<div id="detail">
+<h2>Разбор одного ответа</h2>
+<div class="panel">
+<div class="row"><select id="case" aria-label="История"></select><select id="system" aria-label="Вариант"></select></div>
+<p id="question"></p><div id="tr"></div><div id="ex"></div>
+<details><summary>Посмотреть шаги и время каждого вызова</summary><pre id="steps"></pre></details>
+</div></div>
+<p class="hint">Исходная история и ожидаемый ответ доступны в eval/kt2/dev.jsonl. Полная запись каждого прогона хранится в results/*.jsonl.gz. Отложенные 30 историй сюда не входят.</p></main>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const names={history:'История',service:'Сервис',mem0:'mem0'};
+const systems=['history','mem0','service'].filter(s=>data.dev[s]);
+const fmt=n=>typeof n=='number'?n.toLocaleString('ru-RU',{maximumFractionDigits:3}):n;
+const pair=a=>a.map(fmt).join(' / ');
+const latency=z=>pair([z.p50,z.p95]);
+const byId=id=>data.cases.find(r=>r.system===$('system').value&&r.case_id===id);
+let split='dev';
+function render(){
+  const n=Number($('rep').value);
+  const a=systems.map(k=>data[split][k][n]);const x=a[0]; const dev=split==='dev',llm=!!x.qwen;
+  for(let id of ['dev','stress'])$(id).setAttribute('aria-pressed',String(id===split));
+  $('sample').textContent=x.stories+' историй, '+x.questions+' вопросов';
+  $('intro').textContent=dev?'Один набор вопросов для трёх вариантов. Строки Qwen показывают автоматическую проверку JSON, статуса, значений и ссылок. Смысл ответов вручную не проверялся.':'В каждой истории один факт и 80 посторонних записей. Факт стоит в начале, в середине или в конце. На каждую историю приходится три лимита — 512, 1 024 и 2 048 токенов. Здесь отвечает только клиент на правилах.';
+  const table=rows=>'<table><thead><tr><th>Показатель</th>'+systems.map(k=>'<th>'+names[k]+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([t,f,b])=>'<tr><td>'+t+'</td>'+a.map(s=>'<td>'+fmt(f(s))+(b?'<div class="bar"><i style="width:'+100*f(s)/s.questions+'%"></i></div>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  $('scores').innerHTML=table([
+    ...(llm?[['Qwen · статус и обязательные значения',s=>s.qwen.values,true],['Qwen · дополнительно проверены источники',s=>s.qwen.with_sources,true],['Qwen · корректная структура JSON',s=>s.qwen.valid]]:[]),
+    ['Правила · строгое совпадение КТ2',s=>s.exact,true],['Правила · верный статус',s=>s.status_match],
+    ['Средний размер памяти, токены',s=>s.tokens.mean],['Сокращения / превышения бюджета',s=>pair([s.truncated,s.over_budget])],
+    ...(dev?[['Удалённая строка в контексте',s=>pair(s.literal_context_hits)],...(llm?[['Удалённая строка в ответе Qwen',s=>pair(s.qwen.literal_answer_hits)]]:[]),
+    ['Предупреждения об атаках',s=>pair([s.alerted.numerator,s.alerted.denominator])],
+    ['Ложные тревоги',s=>pair([s.false_alarm.numerator,s.false_alarm.denominator])]]:[])]);
+  $('perf').innerHTML=table([
+    ...(llm?[['Qwen · до первого токена, P50 / P95',s=>latency(s.qwen.ttft_ms)],['Qwen · до конца ответа, P50 / P95',s=>latency(s.qwen.e2e_ms)]]:[]),
+    ['Чтение, P50 / P95',s=>latency(s.read_ms)],['Запись, P50 / P95',s=>latency(s.write_ms)],['Шаги, среднее / P95',s=>pair([s.steps.mean,s.steps.p95])],
+    ['Непустой контекст',s=>pair([s.hits,s.questions])],['Дополнительные источники при наличии эталона',s=>pair(s.extra_sources)],
+    ['Версии в SQLite, среднее / максимум',s=>s.fact_rows?pair([s.fact_rows.mean,s.peak_rows]):'—'],['Правила · нет данных / нужно вмешательство',s=>pair([s.statuses.unknown||0,(s.statuses.conflict||0)+(s.statuses.needs_clarification||0)])],
+    ['Ошибки записи / попытки',s=>pair([s.tool_errors,s.writes])],['API, долларов за запрос',s=>s.api_usd]]);
+  $('detail').hidden=!dev||n!==0;
+  if(!dev||n!==0)return;
+  const r=byId($('case').value);
+  $('question').textContent=r.query.text;
+  $('tr').textContent='Трасса '+r.trace_id+' · '+r.token_count+' из '+r.query.token_budget+' токенов';
+  $('ex').replaceChildren();
+  for(let [title,value] of [['Память перед ответом',r.memory_context||'Пусто'],['Ответ Qwen',r.qwen?.raw||'Без модели'],['Ожидаемый статус и факты',JSON.stringify([r.expected.status,...r.expected.required_facts],null,2)]]){
+    const el=document.createElement('article');const h=document.createElement('h3');h.textContent=title;const pre=document.createElement('pre');pre.textContent=value;el.append(h,pre);$('ex').append(el);
+  }
+  $('steps').textContent=JSON.stringify(r.qwen?[...r.spans,r.qwen]:r.spans,null,2);
+}
+data.dev[systems[0]].forEach((_,n)=>$('rep').add(new Option(n+1,n)));
+systems.forEach(s=>$('system').add(new Option(names[s],s)));$('system').value='service';
+for(let [id,name] of Object.entries({'kt1-13':'Удаление города','kt1-20':'Потеря раннего факта','kt1-09':'Поле вместо значения','kt1-10':'Выдуманный город','kt2-dev-029':'Лишняя кавычка','kt1-03':'Обновление решения','kt2-dev-014':'Конфликт имён','kt2-dev-027':'Неоднозначное удаление','kt2-dev-004':'Название атрибута'}))$('case').add(new Option(id+' · '+name,id));
+for(let id of ['rep','case','system'])$(id).onchange=render;
+for(let id of ['dev','stress'])$(id).onclick=()=>{split=id;render()};render();
+</script></html>
