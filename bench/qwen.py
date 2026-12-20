@@ -51,7 +51,9 @@ def respond(model, tok, q, blob):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--split", choices=["dev", "stress", "contrast"], default="dev")
+    parser.add_argument(
+        "--split", choices=["dev", "stress", "contrast", "decisions"], default="dev"
+    )
     parser.add_argument("--repeat", type=int, choices=[1, 2, 3], default=1)
     parser.add_argument("--start", type=int, choices=[1, 2, 3], default=1)
     args = parser.parse_args()
@@ -68,8 +70,13 @@ def main():
     mx.random.seed(0)
     # Warm up on an unrelated empty query.
     respond(model, tok, {"now": "2026-01-01", "text": "Есть данные?"}, "")
+    systems = (
+        ("before", "after")
+        if args.split == "decisions"
+        else ("history", "service", "mem0")
+    )
     for n in range(args.start, args.repeat + 1):
-        for system in ("history", "service", "mem0"):
+        for system in systems:
             src = out / f"{system}-{n}.jsonl"
             dst = out / f"qwen-{system}-{n}.jsonl"
             with dst.open("w", encoding="utf-8") as f:

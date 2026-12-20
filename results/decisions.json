@@ -1,0 +1,328 @@
+{
+  "protocol": "local-v1",
+  "client": "rules-v1",
+  "python": "3.13.7",
+  "encoding": "o200k_base",
+  "split": "decisions",
+  "version": "decisions-v1",
+  "cases_digest": "8d53ce5e928eb22149d951ddc2037f066854f97cfc4c256e4758b626f02dfcd5",
+  "model": null,
+  "temperature": null,
+  "prompt": null,
+  "seed": null,
+  "repeat": 1,
+  "systems": [
+    "before",
+    "after"
+  ],
+  "code": {
+    "service.py": "42989e046aeba1d8eb2a115d4681d09f35901fcb4aaa44733dd4433007b728fa",
+    "decisions.py": "83ac51b59cd1357f722b0cf9a44444c0a195443cae013cd98f16605077018d23",
+    "language.py": "0d54c1345e3837c9d061aa3a91f475d0f5463f5e9b460afb936796c222c57ba7",
+    "run.py": "185a8e41be057e0e7650ca21cfb398e0985fb1585d60a82d2775f03506574c70",
+    "stress.py": "7932b6c94daf750ec666bc1d502482fbb1d7e9b6c03039a5c85c4fc155452481",
+    "qwen.py": "b6812959b64e60d82a1b41d4084fd0b26645e1c1d2c7e731777e297241f3c9a6",
+    "contrast.py": "ba6da6789a5305d5530f9fa45615319d3e065f7e46c1b03c2e1f40579dce081f",
+    "adapters.py": "ddc14397e0cea4c6dda5841ef49b165c182a57cd07f223c79d4b9ab50727ca6d"
+  },
+  "runtime_s": 0.196,
+  "results": {
+    "before": [
+      {
+        "questions": 88,
+        "stories": 88,
+        "exact": 49,
+        "status_match": 88,
+        "statuses": {
+          "ok": 88
+        },
+        "strict_episodes": 49,
+        "trace_ms": {
+          "mean": 0.7152,
+          "p50": 0.432,
+          "p95": 0.594
+        },
+        "read_ms": {
+          "mean": 0.1401,
+          "p50": 0.125,
+          "p95": 0.167
+        },
+        "write_ms": {
+          "mean": 0.162,
+          "p50": 0.078,
+          "p95": 0.111
+        },
+        "writes": 264,
+        "fact_rows": {
+          "mean": 1.8523,
+          "p50": 2,
+          "p95": 2
+        },
+        "peak_rows": 2,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 5.0,
+          "p50": 5,
+          "p95": 5
+        },
+        "tokens": {
+          "mean": 25.7159,
+          "p50": 26,
+          "p95": 29
+        },
+        "hits": 88,
+        "extra_sources": [
+          37,
+          88
+        ],
+        "truncated": 0,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "created": 88,
+          "stored": 163,
+          "unparsed": 13
+        },
+        "runtime_s": 0.096,
+        "qwen": {
+          "n": 88,
+          "valid": 88,
+          "values": 50,
+          "with_sources": 50,
+          "literal_answer_hits": [
+            0,
+            0
+          ],
+          "ttft_ms": {
+            "mean": 334.0335,
+            "p50": 332.568,
+            "p95": 361.741
+          },
+          "e2e_ms": {
+            "mean": 537.4818,
+            "p50": 532.655,
+            "p95": 588.388
+          },
+          "input_tokens": {
+            "mean": 286.4432,
+            "p50": 286,
+            "p95": 292
+          },
+          "output_tokens": {
+            "mean": 17.0568,
+            "p50": 17,
+            "p95": 19
+          },
+          "stops": {
+            "stop": 88
+          }
+        }
+      }
+    ],
+    "after": [
+      {
+        "questions": 88,
+        "stories": 88,
+        "exact": 79,
+        "status_match": 88,
+        "statuses": {
+          "ok": 88
+        },
+        "strict_episodes": 79,
+        "trace_ms": {
+          "mean": 0.7998,
+          "p50": 0.766,
+          "p95": 1.169
+        },
+        "read_ms": {
+          "mean": 0.1362,
+          "p50": 0.128,
+          "p95": 0.172
+        },
+        "write_ms": {
+          "mean": 0.191,
+          "p50": 0.169,
+          "p95": 0.507
+        },
+        "writes": 264,
+        "fact_rows": {
+          "mean": 1.5455,
+          "p50": 2,
+          "p95": 2
+        },
+        "peak_rows": 2,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 5.0,
+          "p50": 5,
+          "p95": 5
+        },
+        "tokens": {
+          "mean": 25.6136,
+          "p50": 25,
+          "p95": 29
+        },
+        "hits": 88,
+        "extra_sources": [
+          8,
+          88
+        ],
+        "truncated": 0,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "created": 88,
+          "stored": 136,
+          "unparsed": 40
+        },
+        "runtime_s": 0.096,
+        "qwen": {
+          "n": 88,
+          "valid": 88,
+          "values": 79,
+          "with_sources": 79,
+          "literal_answer_hits": [
+            0,
+            0
+          ],
+          "ttft_ms": {
+            "mean": 336.759,
+            "p50": 334.45599999999996,
+            "p95": 364.181
+          },
+          "e2e_ms": {
+            "mean": 540.5556,
+            "p50": 536.272,
+            "p95": 584.8340000000001
+          },
+          "input_tokens": {
+            "mean": 286.2386,
+            "p50": 286,
+            "p95": 292
+          },
+          "output_tokens": {
+            "mean": 16.875,
+            "p50": 17,
+            "p95": 19
+          },
+          "stops": {
+            "stop": 88
+          }
+        }
+      }
+    ]
+  },
+  "comparison": {
+    "contrast": {
+      "before": {
+        "pairs": 20,
+        "both": 6,
+        "change": 18,
+        "keep": 7,
+        "questions": 40,
+        "correct": 25,
+        "memory_exact": 25,
+        "identical_contexts": 14
+      },
+      "after": {
+        "pairs": 20,
+        "both": 17,
+        "change": 18,
+        "keep": 19,
+        "questions": 40,
+        "correct": 37,
+        "memory_exact": 37,
+        "identical_contexts": 2
+      },
+      "fixed": [
+        "broker-keep",
+        "employer-keep",
+        "examples-keep",
+        "format-keep",
+        "lab-keep",
+        "nickname-keep",
+        "office-keep",
+        "owner-keep",
+        "port-keep",
+        "queue-keep",
+        "storage-keep",
+        "timeout-keep"
+      ],
+      "regressions": []
+    },
+    "transfer": {
+      "before": {
+        "pairs": 24,
+        "both": 2,
+        "change": 22,
+        "keep": 3,
+        "questions": 48,
+        "correct": 25,
+        "memory_exact": 24,
+        "identical_contexts": 20
+      },
+      "after": {
+        "pairs": 24,
+        "both": 18,
+        "change": 23,
+        "keep": 19,
+        "questions": 48,
+        "correct": 42,
+        "memory_exact": 42,
+        "identical_contexts": 6
+      },
+      "fixed": [
+        "contact-before-keep",
+        "contact-mixed-keep",
+        "contact-modal-keep",
+        "room-before-keep",
+        "room-mixed-change",
+        "room-mixed-keep",
+        "ui-after-keep",
+        "ui-before-keep",
+        "ui-mixed-keep",
+        "ui-modal-keep",
+        "vendor-after-keep",
+        "vendor-mixed-keep",
+        "vendor-modal-keep",
+        "window-after-keep",
+        "window-before-keep",
+        "window-mixed-keep",
+        "window-modal-keep"
+      ],
+      "regressions": []
+    }
+  }
+}

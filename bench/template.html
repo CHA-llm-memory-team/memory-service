@@ -39,12 +39,14 @@ footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--line)}
 </style>
 <main>
 <header><h1>Память агента</h1><label>Прогон <select id="rep"></select></label></header>
-<nav><button id="examples">Ответы</button><button id="dev">100 вопросов</button><button id="stress">Длинные истории</button><button id="pairs">20 пар</button></nav>
+<nav><button id="examples">Ответы</button><button id="dev">100 вопросов</button><button id="stress">Длинные истории</button><button id="pairs">До и после</button></nav>
 <section id="contrast" hidden>
 <h2>Изменили решение или только обсудили?</h2>
-<p>В каждой паре меняется только второе сообщение. Балл за пару даём, если Qwen верно ответила в обоих случаях. Это отдельный прогон на 40 новых диалогах.</p>
-<div class="table"><table><thead><tr><th>Контекст</th><th>Изменили, из 20</th><th>Сохранили, из 20</th><th>Оба ответа, из 20</th></tr></thead><tbody id="pairedScores"></tbody></table></div>
-<label>Вопрос <select id="chosenPair"></select></label>
+<p>В каждой паре меняется только вторая реплика. Для зачёта пары Qwen должна верно ответить в обоих случаях.</p>
+<label>Набор <select id="series"></select></label>
+<div class="table"><table><thead><tr><th>Версия</th><th>Изменили</th><th>Сохранили</th><th>Верных пар</th><th>Верных ответов</th><th>Факт и источник в памяти</th></tr></thead><tbody id="pairedScores"></tbody></table></div>
+<p id="pairInfo"></p>
+<label>Пример <select id="chosenPair"></select></label>
 <p id="setup"></p>
 <p id="identical"></p>
 <div id="variants"></div>
@@ -68,7 +70,7 @@ footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--line)}
 <h2>Время и состояние</h2><p class="hint">Время указано в миллисекундах. Первая цифра — медиана, вторая — 95-й процентиль. Для Qwen сложены чтение и генерация. Запись измеряли отдельно.</p>
 <div id="perf"></div>
 </section>
-<footer>Открытые синтетические примеры. КТ2, длинные истории и 20 пар проверялись отдельно. Ответы сохранены на Apple M2. Для просмотра сеть не нужна.</footer>
+<footer>Открытые синтетические примеры. Результаты разных наборов приведены отдельно. Ответы сохранены на Apple M2. Для просмотра сеть не нужна.</footer>
 </main>
 <script>
 const data=/*DATA*/;
@@ -143,20 +145,26 @@ function options(){
  if(!$('case').options.length){$('filter').value='all';options();return}
  example()
 }
+const studies={...data.decisions,archive:data.contrast};
+const versions={before:'До',after:'После'};
 function showPair(){
- const p=data.contrast.pairs[Number($('chosenPair').value)];
+ const study=studies[$('series').value];
+ const labels=$('series').value==='archive'?names:versions;
+ const p=study.pairs[Number($('chosenPair').value)];
  $('setup').textContent='Первое сообщение — «'+p.initial+'»';
- $('identical').textContent=p.change_answers.service.context===p.keep_answers.service.context
-   ?'Сервис передал модели одинаковую память в обоих случаях. По этому входу различить два решения невозможно.':'';
+ const same=Object.keys(labels).filter(k=>p.change_answers[k].context===p.keep_answers[k].context);
+ $('identical').textContent=labels===versions
+   ?same.length===2?'Обе версии сервиса передали одинаковые данные для двух разных решений.':same.includes('before')?'Раньше модель получала одинаковые данные в обоих случаях. Теперь контекст различается.':same.includes('after')?'После изменения модель получает одинаковые данные в обоих случаях.':''
+   :same.includes('service')?'В исходном опыте сервис передал модели одинаковые данные в обоих случаях.':'';
  $('variants').replaceChildren();
  for(const variant of ['change','keep']){
    const box=element($('variants'),'div',null,'table');
    element(box,'p','«'+p[variant]+'»');
    element(box,'small','Эталон — '+(variant==='change'?p.newValue:p.oldValue));
    const table=element(box,'table');
-   for(const key of Object.keys(names)){
+   for(const key of Object.keys(labels)){
      const r=p[variant+'_answers'][key],tr=element(table,'tr');
-     element(tr,'td',names[key]);
+     element(tr,'td',labels[key]);
      let answer;
      try{const o=JSON.parse(r.raw);answer=o.answer||o.status}
      catch{answer='Ошибка JSON'}
@@ -166,15 +174,29 @@ function showPair(){
    }
  }
 }
-$('pairs').hidden=!data.contrast;
-if(data.contrast){
- for(const key of Object.keys(names)){
-    const r=data.contrast.scores[key],tr=element($('pairedScores'),'tr');
-    for(const v of [names[key],r.change,r.keep,r.both])element(tr,'td',v)
+function changeStudy(){
+ const id=$('series').value,study=studies[id],n=study.pairs.length;
+ const labels=id==='archive'?names:versions;
+ $('pairedScores').replaceChildren();$('chosenPair').replaceChildren();
+ for(const key of Object.keys(labels)){
+    const r=study.scores[key],tr=element($('pairedScores'),'tr');
+    for(const v of [labels[key],pair(r.change,n),pair(r.keep,n),pair(r.both,n),pair(r.change+r.keep,2*n),r.questions?pair(r.memory_exact,r.questions):'—'])element(tr,'td',v,key==='after'?'best':'')
  }
- data.contrast.pairs.forEach((p,i)=>$('chosenPair').add(new Option(p.question,i,false,p.id==='queue')));
- $('chosenPair').onchange=showPair;
+ const prefix={archive:'Первый опыт с тремя способами подготовки контекста.',contrast:'Эти примеры были известны при разработке.',transfer:'Новые реплики составлены после фиксации кода. Все шесть свойств отличаются от исходных.'};
+ $('pairInfo').textContent=prefix[id]+(id==='archive'?'':' Исправлено ответов — '+study.scores.fixed.length+'. Новых ошибок — '+study.scores.regressions.length+'.');
+ study.pairs.forEach((p,i)=>{
+   const failed=labels===versions&&(!p.change_answers.after.passed||!p.keep_answers.after.passed);
+   $('chosenPair').add(new Option((i+1)+'. '+p.question+(failed?'  ·  ошибка':''),i,false,p.id==='queue'))
+ });
+ showPair();
 }
+for(const [id,title] of Object.entries({contrast:'20 исходных пар',transfer:'24 новые пары',archive:'Первый опыт с mem0'})){
+ if(studies[id])$('series').add(new Option(title,id))
+}
+$('pairs').hidden=!$('series').length;
+if($('series').length)changeStudy();
+$('series').onchange=changeStudy;
+$('chosenPair').onchange=showPair;
 const modes=['examples','dev','stress','pairs'];
 function render(){
  idx=Number($('rep').value);

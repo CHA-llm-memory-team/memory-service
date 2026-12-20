@@ -8,7 +8,7 @@ from collections import Counter
 from eval.baseline import load_cases, questions, text_sha256
 from memory.service import ROOT, pack
 
-from .contrast import contrast, pair_scores
+from .contrast import contrast, decision_scores, decisions, pair_scores
 from .run import OUT, score, stats
 from .stress import stress
 
@@ -80,7 +80,13 @@ def read_jsonl(path):
 
 
 def bundle(split, reps, use_qwen):
-    cases = list({"dev": load_cases, "stress": stress, "contrast": contrast}[split]())
+    datasets = {
+        "dev": load_cases,
+        "stress": stress,
+        "contrast": contrast,
+        "decisions": decisions,
+    }
+    cases = list(datasets[split]())
     labels = {(c["id"], qid): gold for c in cases for qid, _, _, gold in questions(c)}
     directory = OUT / split
     meta = json.loads((directory / "summary.json").read_text(encoding="utf-8"))
@@ -110,6 +116,8 @@ def bundle(split, reps, use_qwen):
                 if split == "contrast":
                     meta["results"][system][n - 1]["contrast"] = pair_scores(rows)
             traces.extend(rows)
+    if split == "decisions":
+        meta["comparison"] = decision_scores(traces)
     (RESULTS / f"{split}.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -121,19 +129,26 @@ def bundle(split, reps, use_qwen):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--qwen", action="store_true")
-    parser.add_argument(
+    separate = parser.add_mutually_exclusive_group()
+    separate.add_argument(
+        "--decisions",
+        action="store_true",
+        help="Bundle the before/after comparison only",
+    )
+    separate.add_argument(
         "--contrast",
         action="store_true",
         help="Publish the separate single-run contrast experiment only",
     )
     args = parser.parse_args()
     RESULTS.mkdir(exist_ok=True)
-    for split in ("contrast",) if args.contrast else ("dev", "stress"):
+    single = "decisions" if args.decisions else "contrast" if args.contrast else None
+    for split in (single,) if single else ("dev", "stress"):
         path = OUT / split / "summary.json"
         reps = json.loads(path.read_text(encoding="utf-8"))["repeat"]
-        if split == "contrast" and reps != 1:
-            parser.error("contrast requires --repeat 1")
-        bundle(split, reps, split == "contrast" or (split == "dev" and args.qwen))
+        if single and reps != 1:
+            parser.error(f"{single} requires --repeat 1")
+        bundle(split, reps, bool(single) or (split == "dev" and args.qwen))
     from .dashboard import build
 
     build()

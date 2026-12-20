@@ -8,7 +8,7 @@ from eval.baseline import load_cases, questions
 from memory.client import respond
 from memory.service import ROOT, pack
 
-from .contrast import DATA, pair_scores
+from .contrast import DATA, SERIES, decision_scores, pair_scores
 from .report import RESULTS, read_jsonl
 
 
@@ -84,22 +84,47 @@ def compare(cases, order, rep):
     return dict(groups=grouped, pairs=pairs, skipped_by_demo=skipped)
 
 
+def pair_data(path):
+    return {
+        p["id"]: dict(p, change_answers={}, keep_answers={}) for p in read_jsonl(path)
+    }
+
+
+def insert_answer(pair, variant, r):
+    pair[variant + "_answers"][r["system"]] = dict(
+        passed=r["qwen"]["grade"]["values"],
+        raw=r["qwen"]["raw"],
+        context=r["memory_context"],
+        trace=r["trace_id"],
+    )
+
+
+def decision_data():
+    if not (RESULTS / "decisions.json").exists():
+        return {}
+    with gzip.open(RESULTS / "decisions.jsonl.gz", "rt", encoding="utf-8") as file:
+        rows = list(map(json.loads, file))
+    pairs = {name: pair_data(path) for name, path in SERIES.items()}
+    for r in rows:
+        series, case_id = r["case_id"].split("/", 1)
+        key, variant = case_id.rsplit("-", 1)
+        insert_answer(pairs[series][key], variant, r)
+    stats = decision_scores(rows)
+    return {
+        name: dict(pairs=list(group.values()), scores=stats[name])
+        for name, group in pairs.items()
+    }
+
+
 def contrast_data():
     if not (RESULTS / "contrast.json").exists():
         return None
     with gzip.open(RESULTS / "contrast.jsonl.gz", "rt", encoding="utf-8") as file:
         rows = list(map(json.loads, file))
-    pairs = {
-        p["id"]: dict(p, change_answers={}, keep_answers={}) for p in read_jsonl(DATA)
-    }
+    pairs = pair_data(DATA)
     for r in rows:
         key, variant = r["case_id"].rsplit("-", 1)
-        pairs[key][variant + "_answers"][r["system"]] = dict(
-            passed=r["qwen"]["grade"]["values"],
-            raw=r["qwen"]["raw"],
-            context=r["memory_context"],
-            trace=r["trace_id"],
-        )
+        insert_answer(pairs[key], variant, r)
     scores = {}
     for system in ("history", "mem0", "service"):
         scores[system] = pair_scores(r for r in rows if r["system"] == system)
@@ -160,6 +185,7 @@ def build():
         cases=list(rows.values()),
         paired=pairs,
         contrast=contrast_data(),
+        decisions=decision_data(),
         **{k: v["results"] for k, v in meta.items()},
     )
     template = (ROOT / "bench/template.html").read_text(encoding="utf-8")

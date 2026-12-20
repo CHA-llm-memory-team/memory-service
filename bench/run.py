@@ -6,16 +6,18 @@ import platform
 import sys
 import time
 from collections import Counter
+from functools import partial
 
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from eval.baseline import load_cases, questions, text_sha256
+from memory.language import extract_v1
 from memory.service import ENC, ROOT, pack, tokens
 
-from .adapters import SYSTEMS, answer
-from .contrast import contrast
+from .adapters import SYSTEMS, Service, answer
+from .contrast import contrast, decisions
 from .stress import stress
 
 sys.path.insert(0, str(ROOT / "eval"))  # Frozen scorer imports baseline as a script.
@@ -40,8 +42,11 @@ def span_row(s):
     )
 
 
+DECISION_CLIENTS = {"before": partial(Service, extractor=extract_v1), "after": Service}
+
+
 def execute(system, case, rep):
-    store = SYSTEMS[system]()
+    store = (DECISION_CLIENTS.get(system) or SYSTEMS[system])()
     seen = 0
     alerts = []
     ack = False
@@ -117,7 +122,7 @@ def execute(system, case, rep):
                         )
                     )
             spans = [span_row(s) for s in sink.get_finished_spans()]
-            if system == "service":
+            if system == "service" or system in DECISION_CLIENTS:
                 spans[-1]["fact_rows"] = store.memory.db.execute(
                     "SELECT COUNT(*) FROM facts"
                 ).fetchone()[0]
@@ -206,7 +211,7 @@ def measure(cases, records):
             ]
         ),
         peak_rows=max((r["spans"][-1].get("fact_rows", 0) for r in records), default=0)
-        if records[0]["system"] == "service"
+        if records[0]["system"] == "service" or records[0]["system"] in DECISION_CLIENTS
         else None,
         retries=sum(bool(s.get("duplicate")) for s in writes),
         tool_errors=sum("error" in s for s in writes),
@@ -231,12 +236,17 @@ def main():
         "--systems", nargs="+", choices=list(SYSTEMS), default=["history", "service"]
     )
     parser.add_argument(
-        "--split", choices=["dev", "stress", "contrast", "heldout"], default="dev"
+        "--split",
+        choices=["dev", "stress", "contrast", "decisions", "heldout"],
+        default="dev",
     )
     parser.add_argument("--unlock-kt4", action="store_true")
     parser.add_argument("--repeat", type=int, choices=range(1, 11), default=3)
     args = parser.parse_args()
-    extra = {"stress": stress, "contrast": contrast}
+    if args.split == "decisions":
+        args.systems = list(DECISION_CLIENTS)
+        args.repeat = 1
+    extra = {"stress": stress, "contrast": contrast, "decisions": decisions}
     cases = (
         list(extra[args.split]())
         if args.split in extra
@@ -273,6 +283,7 @@ def main():
                 "adapters.py",
                 "stress.py",
                 "contrast.py",
+                "decisions.py",
             }
         },
     )

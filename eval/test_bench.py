@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bench.contrast import contrast, pair_scores
+from bench.contrast import SERIES, contrast, decision_scores, decisions, pair_scores
 from bench.replay import replay
 from bench.report import grade
 from bench.run import execute, measure
@@ -15,6 +15,58 @@ from eval.baseline import load_cases
 
 
 class Diagnostics(unittest.TestCase):
+    def test_decision_series_are_disjoint_and_balanced(self):
+        primary, transfer = [list(contrast(path)) for path in SERIES.values()]
+
+        def attributes(cases):
+            return {c["expected"]["required_facts"][0]["attribute"] for c in cases}
+
+        self.assertTrue(attributes(primary).isdisjoint(attributes(transfer)))
+        self.assertEqual(len(attributes(transfer)), 6)
+        self.assertEqual(len(transfer), 48)
+        for update, keep in zip(transfer[::2], transfer[1::2], strict=True):
+            self.assertEqual(update["events"][:2], keep["events"][:2])
+            self.assertEqual(update["query"], keep["query"])
+            self.assertNotEqual(
+                update["events"][-1]["text"], keep["events"][-1]["text"]
+            )
+
+    def test_decision_summary_tracks_losses_and_rejects_mismatched_runs(self):
+        rows = []
+        for i, c in enumerate(decisions()):
+            for version in ("before", "after"):
+                passed = (i == 0 and version == "before") or (
+                    i == 1 and version == "after"
+                )
+                q = dict(
+                    model="agent",
+                    revision="v1",
+                    prompt_sha256="p",
+                    seed=0,
+                    temperature=0,
+                    grade={"values": passed},
+                    system=version,
+                    case_id=c["id"],
+                )
+                rows.append(
+                    dict(
+                        case_id=c["id"],
+                        system=version,
+                        query=c["query"],
+                        exact=passed,
+                        memory_context="",
+                        qwen=q,
+                    )
+                )
+        metrics = decision_scores(rows)["contrast"]
+        self.assertEqual(len(metrics["fixed"]), 1)
+        self.assertEqual(len(metrics["regressions"]), 1)
+        with self.assertRaises(ValueError):
+            decision_scores(rows[1:])
+        rows[-1]["qwen"]["prompt_sha256"] = "other"
+        with self.assertRaisesRegex(ValueError, "settings"):
+            decision_scores(rows)
+
     def test_only_second_message_differs_in_each_pair(self):
         cases = list(contrast())
         self.assertEqual(len({c["id"] for c in cases}), 40)
