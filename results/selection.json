@@ -1,0 +1,94 @@
+{
+  "repetition": 1,
+  "final_questions": 70,
+  "intermediate_questions": 30,
+  "multi_stories": 16,
+  "dev": {
+    "history": {
+      "final": 32,
+      "intermediate": 29,
+      "all_questions": 32,
+      "multi": 0,
+      "mean_prompt_tokens": 477.63
+    },
+    "mem0": {
+      "final": 44,
+      "intermediate": 30,
+      "all_questions": 44,
+      "multi": 8,
+      "mean_prompt_tokens": 419.16
+    },
+    "service": {
+      "final": 60,
+      "intermediate": 30,
+      "all_questions": 60,
+      "multi": 14,
+      "mean_prompt_tokens": 282.6
+    }
+  },
+  "service_read_status": {
+    "ok": 75,
+    "unknown": 20,
+    "conflict": 4,
+    "needs_clarification": 1
+  },
+  "selected_questions": 75,
+  "selected_truncated": 0,
+  "all_selected": {
+    "history": {
+      "values": 61,
+      "with_sources": 21
+    },
+    "selected": {
+      "values": 72,
+      "with_sources": 8
+    },
+    "service": {
+      "values": 73,
+      "with_sources": 73
+    }
+  },
+  "untruncated_history": 71,
+  "when_history_fits": {
+    "history": {
+      "values": 61,
+      "with_sources": 21
+    },
+    "selected": {
+      "values": 68,
+      "with_sources": 5
+    },
+    "service": {
+      "values": 69,
+      "with_sources": 69
+    }
+  },
+  "history_to_selected": {
+    "gains": [
+      "9ecd26a1",
+      "7a70a97f",
+      "8aabb233",
+      "11b69535",
+      "fc27971d",
+      "c41f4a42",
+      "d40931c4",
+      "02f85184",
+      "524ebcee",
+      "050e165c",
+      "053b13bf",
+      "efc7ceb5"
+    ],
+    "losses": [
+      "62717339"
+    ]
+  },
+  "selected_to_service": {
+    "gains": [
+      "1a2b9d3a",
+      "62717339"
+    ],
+    "losses": [
+      "7a70a97f"
+    ]
+  }
+}

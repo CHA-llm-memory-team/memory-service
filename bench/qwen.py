@@ -52,11 +52,15 @@ def respond(model, tok, q, blob):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--split", choices=["dev", "stress", "contrast", "decisions"], default="dev"
+        "--split",
+        choices=["dev", "stress", "contrast", "decisions", "selection"],
+        default="dev",
     )
     parser.add_argument("--repeat", type=int, choices=[1, 2, 3], default=1)
     parser.add_argument("--start", type=int, choices=[1, 2, 3], default=1)
     args = parser.parse_args()
+    if args.split == "selection" and (args.start != 1 or args.repeat != 1):
+        parser.error("The source selection control uses the first dev repetition")
     root = Path(__file__).resolve().parents[1]
     out = root / "eval/runs" / args.split
     path = (
@@ -70,11 +74,10 @@ def main():
     mx.random.seed(0)
     # Warm up on an unrelated empty query.
     respond(model, tok, {"now": "2026-01-01", "text": "Есть данные?"}, "")
-    systems = (
-        ("before", "after")
-        if args.split == "decisions"
-        else ("history", "service", "mem0")
-    )
+    systems = {
+        "decisions": ("before", "after"),
+        "selection": ("selected",),
+    }.get(args.split, ("history", "service", "mem0"))
     for n in range(args.start, args.repeat + 1):
         for system in systems:
             src = out / f"{system}-{n}.jsonl"
@@ -83,6 +86,10 @@ def main():
                 for i, line in enumerate(src.read_text(encoding="utf-8").splitlines()):
                     row = json.loads(line)
                     data = respond(model, tok, row["query"], row["memory_context"])
+                    if args.split == "selection":
+                        data["context_sha256"] = hashlib.sha256(
+                            row["memory_context"].encode()
+                        ).hexdigest()
                     data.update(
                         trace_id=row["trace_id"],
                         parent=row["spans"][-1]["id"],

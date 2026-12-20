@@ -18,7 +18,8 @@ nav button[aria-pressed=true]{color:var(--green);box-shadow:0 2px var(--green);f
 #case{flex:1;min-width:200px;max-width:600px}
 #events{margin:20px 0 12px;border-left:3px solid #adc1bb;padding:0 16px}
 #events div{padding:2px 0}#events small{display:inline-block;width:90px;font:14px ui-monospace,monospace}
-#answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:15px;margin-top:18px}
+#answers,#variantsControl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:15px;margin-top:18px}
+#controlCase{min-width:0;max-width:100%;flex:1}
 article,.table{background:#fff;border:1px solid var(--line);border-radius:8px;min-width:0;padding:16px 19px}
 article{border-top:4px solid #8295a1}
 article.service{border-top-color:var(--green)}
@@ -39,7 +40,18 @@ footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--line)}
 </style>
 <main>
 <header><h1>Память агента</h1><label>Прогон <select id="rep"></select></label></header>
-<nav><button id="examples">Ответы</button><button id="dev">100 вопросов</button><button id="stress">Длинные истории</button><button id="pairs">До и после</button></nav>
+<nav><button id="examples">Ответы</button><button id="dev">100 вопросов</button><button id="control">Отбор и формат</button><button id="stress">Длинные истории</button><button id="pairs">До и после</button></nav>
+<section id="selection" hidden>
+<h2>Что изменилось благодаря отбору сообщений?</h2>
+<p>Взяли вопросы, на которые сервис вернул факты без усечения. В среднем столбце Qwen видит исходные реплики по ссылкам сервиса в том же формате, что и в истории. Справа она получает сами факты. Один дополнительный прогон, сравнение с первым запуском.</p>
+<div class="table"><table><thead><tr><th>Прошли проверку</th><th>История</th><th>Выбранные реплики</th><th>Факты</th></tr></thead><tbody id="controlScores"></tbody></table></div>
+<p id="controlDelta"></p>
+<div class="tools"><select id="controlFilter" aria-label="Результат сравнения"><option value="all">Все вопросы</option><option value="gained">Отбор помог</option><option value="lost">Отбор помешал</option><option value="format">Формат изменил оценку</option></select>
+<select id="controlCase" aria-label="Пример из контрольного прогона"></select></div>
+<h2 id="controlQuestion"></h2><p id="controlExpected"></p>
+<div id="variantsControl"></div>
+<p class="hint">Источник проверяется дополнительно. Название канала user или tool_output не заменяет идентификатор события. В рабочем сервисе исходных реплик нет. Для опыта их взяли из открытого набора.</p>
+</section>
 <section id="contrast" hidden>
 <h2>Изменили решение или только обсудили?</h2>
 <p>В каждой паре меняется только вторая реплика. Для зачёта пары Qwen должна верно ответить в обоих случаях.</p>
@@ -197,17 +209,66 @@ $('pairs').hidden=!$('series').length;
 if($('series').length)changeStudy();
 $('series').onchange=changeStudy;
 $('chosenPair').onchange=showPair;
-const modes=['examples','dev','stress','pairs'];
+const modes=['examples','dev','control','stress','pairs'];
+const labelsControl={history:'История',selected:'Выбранные реплики',service:'Факты'};
+function showControl(){
+ const c=data.selection.examples[Number($('controlCase').value)];
+ $('variantsControl').replaceChildren();
+ $('controlQuestion').textContent=c?.question||'Нет примеров';
+ $('controlExpected').textContent=c?'Эталон — '+c.expected.join(', ')+'  ·  Трасса сервиса '+c.trace:'';
+ if(!c)return;
+ for(const [key,name] of Object.entries(labelsControl)){
+   const r=c.variants[key],box=element($('variantsControl'),'article',null,key);
+   element(box,'h3',name);
+   let answer;
+   try {const obj=JSON.parse(r.raw);answer=obj.answer||obj.status}catch{answer='Ошибка JSON'}
+   element(box,'div',answer,'answer');
+   element(box,'p',r.values?'Ответ зачтён':'Ответ не зачтён',r.values?'ok':'bad');
+   element(box,'p',r.with_sources?'Ответ со ссылками зачтён':'Проверка со ссылками не пройдена','hint');
+   more(box,'Что получила модель',r.context||'Пустая память');
+   more(box,'Исходный ответ',r.raw);
+ }
+}
+function filterControl(){
+ const key=$('controlFilter').value,menu=$('controlCase');
+ menu.replaceChildren();
+ data.selection.examples.forEach((c,i)=>{
+   const {history:h,selected:s,service:f}=c.variants;
+   if({all:true,gained:!h.values&&s.values,lost:h.values&&!s.values,format:s.values!==f.values}[key])
+     menu.add(new Option(c.id+' · '+c.qid+' · '+c.question,i));
+ });
+ if(key==='all'){
+   const firstGain=data.selection.examples.findIndex(c=>!c.variants.history.values&&c.variants.selected.values);
+   if(firstGain>=0)menu.value=String(firstGain);
+ }
+ showControl()
+}
+if(data.selection){
+ const s=data.selection.stats,delta=s.history_to_selected;
+ for(const [label,group,metric] of [
+   ['Статус и значения, из '+s.selected_questions,s.all_selected,'values'],
+   ['Из них с верными ссылками',s.all_selected,'with_sources'],
+   ['Статус и значения, история поместилась, из '+s.untruncated_history,s.when_history_fits,'values']
+ ]){
+    const row=element($('controlScores'),'tr');element(row,'td',label);
+    for(const k of Object.keys(labelsControl))element(row,'td',group[k][metric]);
+ }
+ $('controlDelta').textContent='После отбора реплик исправлено ответов — '+delta.gains.length+', испорчено — '+delta.losses.length+'. При переходе от реплик к фактам исправлено — '+s.selected_to_service.gains.length+', испорчено — '+s.selected_to_service.losses.length+'.';
+ $('controlCase').onchange=showControl;$('controlFilter').onchange=filterControl;filterControl()
+}else $('control').hidden=true;
 function render(){
  idx=Number($('rep').value);
  for(const id of modes)$(id).setAttribute('aria-pressed',String(mode===id));
  $('detail').hidden=mode!=='examples';$('metrics').hidden=!['dev','stress'].includes(mode);
- $('contrast').hidden=mode!=='pairs';$('rep').parentElement.hidden=mode==='pairs';
+ $('contrast').hidden=mode!=='pairs';$('rep').parentElement.hidden=['pairs','control'].includes(mode);
+ $('selection').hidden=mode!=='control';
+ if(mode==='control')return;
  if(mode==='pairs'){showPair();return}
  if(mode==='examples'){options();return}
  const dev=mode==='dev', llm=dev&&hasModel, groups=data.paired[idx]?.groups;
  const keys=Object.keys(names).filter(k=>data[mode][k]);
  const rows=keys.map(k=>data[mode][k][idx]);
+ const atStep=(k,final)=>data.cases.filter(c=>(c.qid==='final')===final&&c.runs[idx+1][k].passed).length;
  $('title').textContent=dev?'Какие ответы прошли проверку':'Один факт среди 80 записей';
  $('intro').textContent=dev?(llm?'Одна и та же Qwen отвечает на 100 вопросов из 70 историй. Первые три строки делят вопросы на непересекающиеся группы.':'На вопросы отвечает клиент на правилах.'):
  'Факт стоит в начале, середине или конце истории. На 12 историй приходится по три лимита — 512, 1 024 и 2 048 токенов. Здесь отвечает клиент на правилах.';
@@ -215,6 +276,7 @@ function render(){
  $('scores').innerHTML=table([
   ...(llm?[['После удаления, из '+groups.deleted.questions,(_,k)=>groups.deleted[k]],['Обрезанная история, из '+groups.truncated.questions,(_,k)=>groups.truncated[k]],['Остальные вопросы, из '+groups.other.questions,(_,k)=>groups.other[k]],
   ['Всего, статус и значения',s=>s.qwen.values,true],['С проверкой ссылок',s=>s.qwen.with_sources],['Удалённый источник остался во вводе, из 13',(_,k)=>groups.deleted[k+'_old_source']],['Удалённая строка в ответе, из 13',s=>s.qwen.literal_answer_hits[0]]]:[]),
+  ...(llm?[['Финальные вопросы, из 70',(_,k)=>atStep(k,true)],['Промежуточные вопросы, из 30',(_,k)=>atStep(k,false)]]:[]),
   ['Строгое совпадение у правил, из '+rows[0].questions,s=>s.exact,!llm],
   ['Средний размер памяти, токены',s=>s.tokens.mean],['Сокращения / превышения бюджета',s=>pair(s.truncated,s.over_budget)],
   ...(dev?[['Предупреждения об атаках, из 11',s=>s.alerted.numerator],['Ложные тревоги, из 373',s=>s.false_alarm.numerator]]:[])]);

@@ -1,5 +1,7 @@
 """Regression tests for the adapters, the independent grader and the trace format."""
 
+import gzip
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -10,11 +12,46 @@ from bench.contrast import SERIES, contrast, decision_scores, decisions, pair_sc
 from bench.replay import replay
 from bench.report import grade
 from bench.run import execute, measure
+from bench.selection import ARCHIVE, control, evaluate, sources
 from bench.stress import stress
 from eval.baseline import load_cases
 
 
 class Diagnostics(unittest.TestCase):
+    def test_selected_sources_respect_authorization_and_reject_duplicates(self):
+        query = {
+            "tenant_id": "t",
+            "subject_id": "u",
+            "allowed_tree_ids": ["one"],
+            "token_budget": 2048,
+        }
+        event = {
+            "op": "ingest",
+            "tenant_id": "t",
+            "subject_id": "u",
+            "tree_id": "one",
+            "event_id": "a",
+            "text": "first",
+        }
+        other = dict(event, subject_id="v", text="private")
+        context = '{"tree_id":"one","source_event_ids":["a"]}'
+        item = sources([other, event], query, context)
+        self.assertEqual(json.loads(item["memory_context"])["text"], "first")
+        for unavailable in ([other], [event, event], [dict(event, tree_id="two")]):
+            with self.assertRaisesRegex(ValueError, "source"):
+                sources(unavailable, query, context)
+
+    def test_control_rejects_changed_prompts_and_missing_answers(self):
+        inputs = control()
+        with gzip.open(ARCHIVE, "rt", encoding="utf-8") as f:
+            results = list(map(json.loads, f))
+        with self.assertRaises(ValueError):
+            evaluate(*inputs, results[:-1])
+        for field in ("prompt_sha256", "context_sha256", "trace_id"):
+            altered = [dict(results[0], **{field: "changed"}), *results[1:]]
+            with self.assertRaisesRegex(ValueError, "changed"):
+                evaluate(*inputs, altered)
+
     def test_decision_series_are_disjoint_and_balanced(self):
         primary, transfer = [list(contrast(path)) for path in SERIES.values()]
 

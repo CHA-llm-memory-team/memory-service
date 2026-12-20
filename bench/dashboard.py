@@ -9,7 +9,8 @@ from memory.client import respond
 from memory.service import ROOT, pack
 
 from .contrast import DATA, SERIES, decision_scores, pair_scores
-from .report import RESULTS, read_jsonl
+from .report import RESULTS, grade, read_jsonl
+from .selection import ARCHIVE, control, evaluate
 
 
 def inputs():
@@ -133,6 +134,45 @@ def contrast_data():
     return dict(pairs=list(pairs.values()), scores=scores)
 
 
+def selection_data(meta):
+    # A fresh dev run has different trace IDs. Never pair it with the old control.
+    if (
+        not ARCHIVE.exists()
+        or "service" not in meta["systems"]
+        or "mem0" not in meta["systems"]
+    ):
+        return None
+    with gzip.open(ARCHIVE, "rt", encoding="utf-8") as file:
+        answers = list(map(json.loads, file))
+    with gzip.open(RESULTS / "dev.jsonl.gz", "rt", encoding="utf-8") as file:
+        if not any(
+            r["trace_id"] == answers[0]["trace_id"] for r in map(json.loads, file)
+        ):
+            return None
+    cases, rows, prompts, routes = control()
+    stats = evaluate(cases, rows, prompts, routes, answers)
+    comparisons = []
+    for key, q in zip(prompts, answers, strict=True):
+        variants = {}
+        for system in ("history", "selected", "service"):
+            src = prompts[key] if system == "selected" else rows[system][key]
+            raw = q["raw"] if system == "selected" else src["qwen"]["raw"]
+            variants[system] = dict(
+                raw=raw, context=src["memory_context"], **grade(raw, cases[key][2])
+            )
+        comparisons.append(
+            dict(
+                id=key[0],
+                qid=key[1],
+                trace=q["trace_id"][:8],
+                question=cases[key][1]["text"],
+                variants=variants,
+                expected=[f["value"] for f in cases[key][2]["required_facts"]],
+            )
+        )
+    return dict(stats=stats, examples=comparisons)
+
+
 def build():
     meta = {
         split: json.loads((RESULTS / f"{split}.json").read_text(encoding="utf-8"))
@@ -186,6 +226,7 @@ def build():
         paired=pairs,
         contrast=contrast_data(),
         decisions=decision_data(),
+        selection=selection_data(meta["dev"]),
         **{k: v["results"] for k, v in meta.items()},
     )
     template = (ROOT / "bench/template.html").read_text(encoding="utf-8")
