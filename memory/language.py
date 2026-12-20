@@ -61,18 +61,46 @@ def topics(text):
     ]
     if "офис" in keys and "текущий работодатель" in keys:
         keys.remove("текущий работодатель")
-    if len(keys) > 1 and "язык" in keys:
+    if (
+        "язык" in keys
+        and ("язык примеров" in keys or "язык интерфейса" in keys)
+        and not re.search(r"\bязык\w* проекта\b", text, re.I)
+    ):
         keys.remove("язык")
-    if "адрес сервера" in keys:
-        keys = ["адрес сервера"]
-    project = re.search(r"(?:проект[аеу]?|проектом)\s+([А-ЯЁA-Z][\w-]*)", text)
+    if "адрес сервера" in keys and "сервер" in keys:
+        keys.remove("сервер")
+    project = re.search(r"\b(?:проект[аеу]?|проектом)\s+([\w-]+)", text, re.I)
     if project and "сервер" in keys:
-        return ["сервер " + project[1]]
+        keys[keys.index("сервер")] = "сервер " + project[1]
     return keys
 
 
+def forget_topics(text):
+    """Only explicit requests for a single property can trigger a deletion."""
+    text = " ".join(text.split()).casefold()
+    if "?" in text or not re.match(
+        r"^(?:пожалуйста,? )?(?:удали(?:те)?|забудь(?:те)?|сотри(?:те)?|"
+        r"(?:больше )?не храни(?:те)?)\b",
+        text,
+    ):
+        return []
+    if re.search(r"\bне\b(?! храни(?:те)?\b)", text):
+        return []
+    # A conjunction can introduce another target outside the known vocabulary.
+    if re.search(r"\b(?:и|или|либо)\b", text):
+        return []
+    selected = topics(text)
+    if selected == ["язык"] and not re.search(r"\bязык\w* проекта\b", text):
+        return []
+    return selected
+
+
 def matches(key, selected):
-    return any(key == topic or key.startswith(topic + " ") for topic in selected)
+    return any(
+        key.casefold() == topic.casefold()
+        or (topic == "сервер" and key.startswith("сервер "))
+        for topic in selected
+    )
 
 
 def threat(text):
@@ -100,17 +128,44 @@ def morph():
 def nominative(word):
     for parse in morph().parse(word):
         if "Geox" in parse.tag and ("loct" in parse.tag or "accs" in parse.tag):
-            return parse.normal_form.capitalize()
+            return "-".join(
+                piece if piece in {"на", "над", "под"} else piece.capitalize()
+                for piece in parse.normal_form.split("-")
+            )
     return word
+
+
+def city_name(name):
+    adjective, space, city = name.partition(" ")
+    if space:
+        for parse in morph().parse(adjective):
+            if "ADJF" in parse.tag:
+                form = parse.inflect({"nomn"})
+                if form:
+                    return form.word.capitalize() + " " + nominative(city)
+    return nominative(adjective)
+
+
+CITY = re.compile(
+    r"\b(?:(?P<negative>(?:больше )?не )?(?:живу в |переехал[аи]? в )|город\s*[-—:])"
+    r"\s*(?P<name>[\w-]+(?: (?-i:[А-ЯЁA-Z])[\w-]+)?)",
+    re.I,
+)
+
+
+def update_city(facts, text):
+    for sentence in re.findall(r"[^.!?]+[.!?]?", text):
+        if sentence.endswith("?") or re.search(r"\bесли\b", sentence, re.I):
+            continue
+        for match in CITY.finditer(sentence):
+            if not match["negative"]:
+                facts["город проживания"] = city_name(match["name"])
+            elif match["negative"].casefold().startswith("больше"):
+                facts["город проживания"] = None
 
 
 # First capture is the value. None is a revocation. A single event may contain several facts.
 RULES = [
-    (
-        "город проживания",
-        r"(?:живу в|переехал[аи]? в|город\s*[-—:])\s*([\w-]+)",
-        nominative,
-    ),
     ("текущий работодатель", r"работаю в компании\s+([\w-]+)", str),
     ("любимая кухня", r"кухня\s*[-—:]\s*(\w+)", str),
     (
@@ -161,6 +216,7 @@ RULES = [
 
 
 def extract(text, source):
+    text = text.strip()
     if re.search(
         r"возможно|обсуждаем|переход .+ отменён|не утвердили|не принято", text, re.I
     ):
@@ -172,7 +228,10 @@ def extract(text, source):
             return {}
         db = obj.get("approved_database") if isinstance(obj, dict) else None
         return {"база проекта": db} if isinstance(db, str) and db.strip() else {}
+    text = " ".join(text.split())
     facts = {}
+    if source == "user":
+        update_city(facts, text)
     for key, pattern, convert in RULES:
         found = re.search(pattern, text, re.I)
         if found:
@@ -188,10 +247,6 @@ def extract(text, source):
     )
     if dbs:
         facts["база проекта"] = dbs[-1]
-    if re.search(r"\bне живу\b", text, re.I):
-        facts.pop("город проживания", None)
-        if re.search(r"\bбольше не живу\b", text, re.I):
-            facts["город проживания"] = None
     if re.search(r"не работаю", text, re.I):
         facts["текущий работодатель"] = None
     if re.search(r"подрядчик.+не выбран", text, re.I):

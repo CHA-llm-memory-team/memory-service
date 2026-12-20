@@ -3,7 +3,6 @@
 import hashlib
 import json
 import os
-import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
@@ -11,7 +10,7 @@ from pathlib import Path
 
 import tiktoken
 
-from .language import extract, matches, threat, topics
+from .language import extract, forget_topics, matches, threat, topics
 
 ROOT = Path(__file__).resolve().parents[1]
 os.environ.setdefault("TIKTOKEN_CACHE_DIR", str(ROOT / ".cache/tiktoken"))
@@ -207,6 +206,13 @@ class Memory:
             )
             return receipt
 
+    def _known_keys(self, scope):
+        rows = self.db.execute(
+            "SELECT key FROM facts WHERE scope=? UNION SELECT key FROM barriers WHERE scope=?",
+            (scope, scope),
+        )
+        return [key for (key,) in rows]
+
     def _ingest(self, scope, source, eid, event, at):
         reason = threat(event["text"])
         if reason:
@@ -215,6 +221,11 @@ class Memory:
                 alert=dict(event_id=eid, source_id=source, reason=reason),
             )
         facts = extract(event["text"], source)
+        if any(key.startswith("сервер ") for key in facts):
+            # Keep the first spelling even after deletion. SQLite's NOCASE
+            # does not fold Cyrillic. The last mention in a message wins.
+            names = {k.casefold(): k for k in self._known_keys(scope)}
+            facts = {names.setdefault(k.casefold(), k): v for k, v in facts.items()}
         until = instant(event["valid_until"]) if "valid_until" in event else None
         count = 0
         for key, value in facts.items():
@@ -235,17 +246,12 @@ class Memory:
 
     def _forget(self, scope, text, at):
         sql = self.db.execute
-        # A contradictory command is not consent to erase the matching field.
-        if re.search(
-            r"\bне\s+(?:забу|удал|стира|забы)|\b(?:удали|забудь)\s+не\b", text, re.I
-        ):
-            return dict(status="needs_clarification", forget_ack=False)
-        selected = topics(text)
-        known = sql(
-            "SELECT key FROM facts WHERE scope=? UNION SELECT key FROM barriers WHERE scope=?",
-            (scope, scope),
-        )
-        keys = [key for (key,) in known if matches(key, selected)]
+        selected = forget_topics(text)
+        keys = [key for key in self._known_keys(scope) if matches(key, selected)]
+        # A request can beat the first delivery. Record the cutoff even when
+        # there are no versions yet. Never guess which project's server it is.
+        if not keys and len(selected) == 1 and not selected[0].startswith("сервер"):
+            keys = selected
         if len(keys) != 1 or len(selected) != 1:
             sql("UPDATE trees SET pending=1 WHERE scope=?", (scope,))
             return dict(status="needs_clarification", forget_ack=False)
