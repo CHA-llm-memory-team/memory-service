@@ -51,7 +51,7 @@ def respond(model, tok, q, blob):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--split", choices=["dev", "stress"], default="dev")
+    parser.add_argument("--split", choices=["dev", "stress", "contrast"], default="dev")
     parser.add_argument("--repeat", type=int, choices=[1, 2, 3], default=1)
     parser.add_argument("--start", type=int, choices=[1, 2, 3], default=1)
     args = parser.parse_args()

@@ -15,6 +15,7 @@ from eval.baseline import load_cases, questions, text_sha256
 from memory.service import ENC, ROOT, pack, tokens
 
 from .adapters import SYSTEMS, answer
+from .contrast import contrast
 from .stress import stress
 
 sys.path.insert(0, str(ROOT / "eval"))  # Frozen scorer imports baseline as a script.
@@ -229,13 +230,16 @@ def main():
     parser.add_argument(
         "--systems", nargs="+", choices=list(SYSTEMS), default=["history", "service"]
     )
-    parser.add_argument("--split", choices=["dev", "stress", "heldout"], default="dev")
+    parser.add_argument(
+        "--split", choices=["dev", "stress", "contrast", "heldout"], default="dev"
+    )
     parser.add_argument("--unlock-kt4", action="store_true")
     parser.add_argument("--repeat", type=int, choices=range(1, 11), default=3)
     args = parser.parse_args()
+    extra = {"stress": stress, "contrast": contrast}
     cases = (
-        list(stress())
-        if args.split == "stress"
+        list(extra[args.split]())
+        if args.split in extra
         else load_cases(args.split, args.unlock_kt4)
     )
     if args.split == "heldout" and len(cases) != 30:
@@ -248,7 +252,7 @@ def main():
         python=platform.python_version(),
         encoding=ENC.name,
         split=args.split,
-        version="stress-v1" if args.split == "stress" else "kt2-v1-reviewed",
+        version=f"{args.split}-v1" if args.split in extra else "kt2-v1-reviewed",
         cases_digest=text_sha256(pack(cases).encode()),
         model=None,
         temperature=None,
@@ -268,6 +272,7 @@ def main():
                 "run.py",
                 "adapters.py",
                 "stress.py",
+                "contrast.py",
             }
         },
     )
