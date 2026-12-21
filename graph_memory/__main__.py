@@ -9,8 +9,8 @@ from pathlib import Path
 from .models import Journal
 from .policy import SOURCES, check_source
 from .search import retrieve
-from .slots import SlotWriter
 from .store import Memory
+from .turns import EventWriter
 
 
 def dispatch(memory, command, *, source_id="user"):
@@ -63,7 +63,7 @@ def main():
     if opt.interval is not None and opt.interval <= 0:
         parser.error("--interval must be positive")
     journal = Journal(None, opt.live, opt.model_path)
-    memory = Memory(opt.db, SlotWriter(journal))
+    memory = Memory(opt.db, EventWriter(journal))
     stop = threading.Event()
 
     def periodic():

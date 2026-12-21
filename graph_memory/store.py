@@ -347,6 +347,8 @@ class Memory:
             "unlinked": [m["id"] for m in batch if m["id"] not in seen],
             "records": len(facts),
         }
+        if callable(mode := getattr(self.model, "write_mode", None)):
+            review["format"] = mode(batch)
         if blocked:
             review["blocked"] = sorted(blocked)
         self.db.execute(

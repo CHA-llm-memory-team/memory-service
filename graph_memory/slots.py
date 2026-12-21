@@ -101,13 +101,18 @@ def decode(raw, mapping, records):
         if not target and change not in ("-", ""):
             ignored.append("replacement " + change)
         result.append([ids, subject, verb, obj, topic, party, replace])
+    if not result and ignored and not skipped:
+        raise ValueError("no valid records")
+    return serialize_changes(result, ignored)
+
+
+def serialize_changes(result, ignored):
+    """Two competing revisions cannot silently close the same prior fact."""
     counts = Counter(r[-1].lstrip("!") for r in result)
     for r in result:
         if r[-1] != "-" and counts[r[-1].lstrip("!")] > 1:
             ignored.append("ambiguous revision " + r[-1])
             r[-1] = "-"
-    if not result and ignored and not skipped:
-        raise ValueError("no valid records")
     return json.dumps(result, ensure_ascii=False), ignored
 
 

@@ -223,15 +223,19 @@ class Graph:
             layer = new
         return list(seen)
 
+    def candidates(self, query):
+        """Active revisions near the supplied search terms, in stable order."""
+        hits = self.nearest(query)
+        near = self.neighborhood(hits[:4], 2, 40)
+        ids = list(dict.fromkeys(hits + [n for n in near if n in self.facts]))
+        return [n for n in ids if not self.facts[n].until][:18]
+
     def prompt(self, messages):
         multiple = len({m["conversation"] for m in messages}) > 1
         batch = "\n".join(
             (f"({m['conversation']}) " if multiple else "") + line(m) for m in messages
         )
-        hits = self.nearest(batch)
-        near = self.neighborhood(hits[:4], 2, 40)
-        ids = list(dict.fromkeys(hits + [n for n in near if n in self.facts]))
-        ids = [n for n in ids if not self.facts[n].until][:18]
+        ids = self.candidates(batch)
         known = "\n".join(self.facts[n].describe() for n in ids)
         return (
             f"Прежние записи (ID|субъект|отношение|объект|тема|участник):\n{known}\nНовые сообщения:\n{batch}",

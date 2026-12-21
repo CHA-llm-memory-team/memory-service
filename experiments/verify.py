@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS = (
     ("Тесты сервиса", "unittest", "discover", "-s", "tests"),
     ("Удаление и защита памяти", "experiments.privacy", "--check"),
+    ("Одиночные реплики и потери при записи", "experiments.turns", "--check"),
     ("Извлечение и ответы", "experiments.audit", "--check"),
     ("Парное сравнение", "experiments.matched", "--check"),
     ("Зачёты по вопросам", "experiments.pairs", "--check"),

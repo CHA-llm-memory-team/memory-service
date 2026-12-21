@@ -11,6 +11,7 @@ from .citations import SYSTEM as CITE
 from .evidence import SYSTEM as EVIDENCE
 from .relay import SYSTEM as RELAY
 from .slots import SYSTEM
+from .turns import SYSTEM as TURN
 
 MODEL = "mlx-community/Qwen2.5-7B-Instruct-4bit"
 REVISION = "c26a38f6a37d0a51b4e9a1eb3026530fa35d9fed"
@@ -30,6 +31,7 @@ INSTRUCTIONS = {
     "write": WRITE,
     "read": READ,
     "slots": SYSTEM,
+    "turn": TURN,
     "evidence": EVIDENCE,
     "cite": CITE,
     "relay": RELAY,
@@ -126,6 +128,7 @@ class Journal:
             "write": 2400,
             "read": 96,
             "slots": 1100,
+            "turn": 1100,
             "evidence": 96,
             "cite": 96,
             "relay": 600,
@@ -146,7 +149,7 @@ class Journal:
                 rows = raw.strip().splitlines()
                 if len(rows) >= 4 and rows[-1] == rows[-2] == rows[-3]:
                     break
-            if kind == "write" and raw.rstrip().endswith("]"):
+            if kind in ("write", "turn") and raw.rstrip().endswith("]"):
                 try:
                     if isinstance(json.loads(raw), list):
                         break
@@ -157,5 +160,6 @@ class Journal:
             "ms": round((time.perf_counter() - start) * 1000),
             "tokens": part.prompt_tokens,
             "out": part.generation_tokens,
-            "stop": part.finish_reason or ("json" if kind == "write" else "repeat"),
+            "stop": part.finish_reason
+            or ("json" if kind in ("write", "turn") else "repeat"),
         }
