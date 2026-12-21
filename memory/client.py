@@ -9,6 +9,8 @@ def respond(read, generate):
     if status == "conflict":
         return "Источники расходятся. Какое значение верно?"
     if status == "needs_clarification":
+        if "goal" in read:
+            return "Уточните название объекта и что именно нужно найти."
         return "Уточните, что именно нужно удалить."
     if status == "budget_exhausted" or read["truncated"]:
         return "Ответ не помещается целиком. Уточните вопрос."

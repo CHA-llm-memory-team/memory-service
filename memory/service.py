@@ -70,6 +70,7 @@ class Scope:
 SCHEMA = """
 PRAGMA secure_delete=ON;
 CREATE TABLE IF NOT EXISTS trees(scope TEXT PRIMARY KEY, version INTEGER, pending INTEGER);
+CREATE TABLE IF NOT EXISTS nodes(scope TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS commands(scope TEXT, op TEXT, id TEXT, digest TEXT, receipt TEXT,
  PRIMARY KEY(scope,op,id));
 CREATE TABLE IF NOT EXISTS facts(scope TEXT,key TEXT,at REAL,until REAL,eid TEXT,value TEXT,
@@ -101,6 +102,8 @@ def resolve(rows, now):
         )
         if len({pack(v["value"]) for v in active}) > 1:
             item["conflict"] = True
+            if key.startswith("@"):
+                item["targets"] = [v["value"]["node"] for v in active if v["value"]]
         elif active[0]["value"] is not None:
             item["value"] = active[0]["value"]
         else:
@@ -157,18 +160,27 @@ class Memory:
     def apply(self, auth, event):
         check(isinstance(event, dict))
         op = event.get("op")
-        check(op in ("create_tree", "ingest", "forget"))
+        check(
+            op in ("create_tree", "ingest", "forget", "link", "unlink", "forget_link")
+        )
         (scope,) = auth.authorize(event, [string(event.get("tree_id"))])
         eid = string(event.get("event_id" if op == "ingest" else "operation_id"))
-        if op != "ingest" and not POLICY[auth.source]["may_request_forgetting"]:
+        if op != "ingest" and auth.source != "user":
             raise PermissionError("user_command_required")
         if op == "create_tree":
             string(event.get("name"))
+            string(event.get("kind", "объект"))
         else:
-            check(tokens(string(event.get("text"), 32768)) <= 2048)
+            if op in ("link", "unlink", "forget_link"):
+                relation = "@" + string(event.get("relation"))
+                if op == "link":
+                    dest = string(event.get("target_id"))
+                    (target,) = auth.authorize(event, [dest])
+            else:
+                check(tokens(string(event.get("text"), 32768)) <= 2048)
             at = instant(event.get("occurred_at"))
             if "valid_until" in event:
-                check(op == "ingest" and instant(event["valid_until"]) > at)
+                check(op in ("ingest", "link") and instant(event["valid_until"]) > at)
         digest = hashlib.sha256(
             pack({**event, "source_id": auth.source}).encode()
         ).hexdigest()
@@ -189,14 +201,50 @@ class Memory:
                     type(event["if_version"]) is int and event["if_version"] == version,
                     "stale_version",
                 )
+            # An impact preview may depend on several other vertices.
+            if "if_versions" in event:
+                expected = event["if_versions"]
+                check(isinstance(expected, dict) and 1 <= len(expected) <= 32)
+                check(event["tree_id"] in expected)
+                for other, value in zip(
+                    auth.authorize(event, expected), expected.values()
+                ):
+                    current = sql(
+                        "SELECT version FROM trees WHERE scope=?", (other,)
+                    ).fetchone()
+                    check(type(value) is int and current == (value,), "stale_version")
             if op == "create_tree":
                 check(tree is None, "tree_exists")
                 sql("INSERT INTO trees VALUES(?,0,0)", (scope,))
+                sql(
+                    "INSERT INTO nodes VALUES(?,?,?)",
+                    (scope, event["name"], event.get("kind", "объект")),
+                )
                 receipt = {"status": "created"}
             else:
                 check(tree is not None, "unknown_tree")
                 if op == "ingest":
                     receipt = self._ingest(scope, auth.source, eid, event, at)
+                elif op == "forget_link":
+                    receipt = self._erase(scope, relation, at)
+                elif op in ("link", "unlink"):
+                    if op == "link":
+                        check(
+                            sql(
+                                "SELECT 1 FROM trees WHERE scope=?", (target,)
+                            ).fetchone(),
+                            "unknown_tree",
+                        )
+                    until = (
+                        instant(event["valid_until"])
+                        if "valid_until" in event
+                        else None
+                    )
+                    value = {"node": dest} if op == "link" else None
+                    count = self._append(scope, relation, at, until, eid, value)
+                    receipt = dict(
+                        status="stored" if count else "suppressed", written=count
+                    )
                 else:
                     receipt = self._forget(scope, event["text"], at)
             receipt["version"] = version + 1
@@ -230,20 +278,24 @@ class Memory:
         until = instant(event["valid_until"]) if "valid_until" in event else None
         count = 0
         for key, value in facts.items():
-            if self.db.execute(
-                "SELECT 1 FROM barriers WHERE scope=? AND key=? AND cutoff>=?",
-                (scope, key, at),
-            ).fetchone():
-                continue
-            self.db.execute(
-                "INSERT INTO facts VALUES(?,?,?,?,?,?)",
-                (scope, key, at, until, eid, pack(value)),
-            )
-            count += 1
+            check(not key.startswith("@"), "reserved_relation")
+            count += self._append(scope, key, at, until, eid, value)
         return dict(
             status="stored" if count else "suppressed" if facts else "unparsed",
             written=count,
         )
+
+    def _append(self, scope, key, at, until, eid, value):
+        if self.db.execute(
+            "SELECT 1 FROM barriers WHERE scope=? AND key=? AND cutoff>=?",
+            (scope, key, at),
+        ).fetchone():
+            return 0
+        self.db.execute(
+            "INSERT INTO facts VALUES(?,?,?,?,?,?)",
+            (scope, key, at, until, eid, pack(value)),
+        )
+        return 1
 
     def _forget(self, scope, text, at):
         sql = self.db.execute
@@ -256,7 +308,10 @@ class Memory:
         if len(keys) != 1 or len(selected) != 1:
             sql("UPDATE trees SET pending=1 WHERE scope=?", (scope,))
             return dict(status="needs_clarification", forget_ack=False)
-        key = keys[0]
+        return self._erase(scope, keys[0], at)
+
+    def _erase(self, scope, key, at):
+        sql = self.db.execute
         last = sql(
             "SELECT MAX(at) FROM facts WHERE scope=? AND key=?", (scope, key)
         ).fetchone()[0]
@@ -269,10 +324,11 @@ class Memory:
         deleted = sql(
             "DELETE FROM facts WHERE scope=? AND key=?", (scope, key)
         ).rowcount
-        sql("UPDATE trees SET pending=0 WHERE scope=?", (scope,))
+        if not key.startswith("@"):
+            sql("UPDATE trees SET pending=0 WHERE scope=?", (scope,))
         return dict(status="forgotten", forget_ack=True, deleted=deleted)
 
-    def query(self, auth, query):
+    def _read_rows(self, auth, query, *, graph=False):
         check(isinstance(query, dict))
         trees = query.get("allowed_tree_ids")
         check(isinstance(trees, list) and 1 <= len(trees) <= 32)
@@ -284,7 +340,8 @@ class Memory:
         budget = query.get("token_budget")
         check(type(budget) is int and 1 <= budget <= 2048)
         check(tokens(string(query.get("text"), 8192)) <= 512)
-        selected = topics(query["text"])
+        selected = [] if graph else topics(query["text"])
+        nodes = {}
         rows = []
         versions = {}
         pending = False
@@ -297,6 +354,10 @@ class Memory:
                 check(found is not None, "unknown_tree")
                 versions[tree] = found[0]
                 pending = pending or bool(found[1])
+                if graph:
+                    nodes[tree] = self.db.execute(
+                        "SELECT name,kind FROM nodes WHERE scope=?", (scope,)
+                    ).fetchone() or (tree, "объект")
                 for key, at, until, eid, val in self.db.execute(
                     """
                     SELECT f.key,f.at,f.until,f.eid,f.value FROM facts f WHERE f.scope=? AND
@@ -304,7 +365,7 @@ class Memory:
                     ORDER BY f.key, f.eid""",
                     (scope, now),
                 ):
-                    if matches(key, selected):
+                    if graph or (not key.startswith("@") and matches(key, selected)):
                         rows.append(
                             dict(
                                 tree_id=tree,
@@ -318,13 +379,19 @@ class Memory:
             candidates = resolve(rows, now)
             candidates.sort(key=lambda pair: (pair[1]["attribute"], pair[1]["tree_id"]))
             check(len(candidates) <= 256, "candidate_limit")
-            ranked = []
-            for rank, (at, item) in enumerate(candidates, 1):
-                priority = 0.8 / rank + 0.2 * 2 ** (-(now - at) / 86400 / 30)
-                ranked.append((not item.get("conflict", False), -priority, rank, item))
-            items = [entry[-1] for entry in sorted(ranked)]
-            if pending and not selected:
-                items = [dict(clarify=True)]
-            return dict(
-                context(items, budget), versions=versions, candidates=len(candidates)
-            )
+            return nodes, candidates, versions, pending, selected, now, budget
+
+    def query(self, auth, query):
+        _, candidates, versions, pending, selected, now, budget = self._read_rows(
+            auth, query
+        )
+        ranked = []
+        for rank, (at, item) in enumerate(candidates, 1):
+            priority = 0.8 / rank + 0.2 * 2 ** (-(now - at) / 86400 / 30)
+            ranked.append((not item.get("conflict", False), -priority, rank, item))
+        items = [entry[-1] for entry in sorted(ranked)]
+        if pending and not selected:
+            items = [dict(clarify=True)]
+        return dict(
+            context(items, budget), versions=versions, candidates=len(candidates)
+        )

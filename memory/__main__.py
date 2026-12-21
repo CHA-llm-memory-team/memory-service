@@ -5,6 +5,7 @@ import json
 import sqlite3
 import sys
 
+from .graph import Graph
 from .service import POLICY, Memory, Scope, pack
 
 
@@ -26,9 +27,14 @@ def main():
                 request = json.loads(line)
                 if not isinstance(request, dict):
                     raise ValueError()
-                result = (
-                    service.query if request.get("op") == "query" else service.apply
-                )(scope, request)
+                if request.get("op") == "graph":
+                    result = Graph(service, scope, request).search(
+                        request.get("goal"), depth=request.get("depth", 3)
+                    )
+                else:
+                    result = (
+                        service.query if request.get("op") == "query" else service.apply
+                    )(scope, request)
             except PermissionError:
                 result = {"error": "forbidden"}
             except (TypeError, ValueError, OverflowError) as exc:

@@ -67,7 +67,7 @@
     "eval/validate.py": "ec5a9940e81c2b8a547adb105a9842c63f39255c1f790152de0b6e2ddb2692c7",
     "eval/check_kt2.py": "ebb1e83ce3af2d70051af639d282e0c7b25ab035b3487902627e0cf3ee357199",
     "eval/kt2/answer_instructions.txt": "4da1206b8dac674d84bdcad9ce7a4fd0a13d9f00a5f0582793b38e716a796756",
-    "design_doc.md": "fb6109dc7503aa51a2121cc2346c2b2554bfac545dc4f291e036a653047f93d2",
+    "design_doc.md": "16d87328646cb1efe62a6bdbb9e7f5c0962b47f37396ca83a9dfb47305f8d09f",
     "eval/kt2/protocol.json": "10b32b110919547ca50a81be8a342dccac0ded2aaf14fb35d9134adf1b9d62a1"
   },
   "documentation_revisions": [
@@ -139,6 +139,17 @@
       "previous_design_sha256": "1f9e330c16aad8671bbf9e0985b8dd154fab7df5951913b530a7213185ae3797",
       "design_sha256": "fb6109dc7503aa51a2121cc2346c2b2554bfac545dc4f291e036a653047f93d2",
       "change": "Контроль отбора и формата на 75 вопросах. Финальные ответы отдельно от промежуточных. Данные и оценщик КТ2 прежние."
+    },
+    {
+      "revision": "1.5",
+      "date": "2026-12-21",
+      "files": [
+        "README.md",
+        "design_doc.md"
+      ],
+      "previous_design_sha256": "fb6109dc7503aa51a2121cc2346c2b2554bfac545dc4f291e036a653047f93d2",
+      "design_sha256": "16d87328646cb1efe62a6bdbb9e7f5c0962b47f37396ca83a9dfb47305f8d09f",
+      "change": "Граф знаний с версиями связей и эксперимент с глубиной поиска. Данные и оценщик КТ2 прежние."
     }
   ]
 }
