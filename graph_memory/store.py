@@ -1,95 +1,23 @@
 """One trusted owner per database. The application supplies the model callable."""
 
 import json
-import sqlite3
-import threading
-from contextlib import contextmanager, nullcontext
-from dataclasses import asdict
-from pathlib import Path
 
 from .forget import erase, plan_deletion, stale
-from .graph import Fact, Graph, parse
+from .identity import bindings, entity_key
 from .policy import (
     admission,
     check_id,
     check_source,
     fingerprint,
     instant,
-    invalid_change,
     suspicious,
 )
+from .search import DEFAULT_METHOD, answer, retrieve
+from .storage import SQLiteStore
+from .update import apply_batch
 
 
-class Memory:
-    def __init__(self, path, model):
-        self.model = model
-        self.sidecars = (
-            []
-            if str(path) == ":memory:"
-            else [Path(str(path) + suffix) for suffix in (".jsonl", ".jsonl.tmp")]
-        )
-        self.lock = threading.RLock()
-        self.db = sqlite3.connect(
-            path, check_same_thread=False, isolation_level=None, timeout=120
-        )
-        self.db.row_factory = sqlite3.Row
-        self.db.executescript("""
-        PRAGMA secure_delete=ON;
-        CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY, signature TEXT,result TEXT);
-        CREATE TABLE IF NOT EXISTS retired(id TEXT PRIMARY KEY);
-        CREATE TABLE IF NOT EXISTS barriers(conversation TEXT,selector TEXT,cutoff TEXT,PRIMARY KEY(conversation,selector));
-        CREATE TABLE IF NOT EXISTS messages(
-          seq INTEGER PRIMARY KEY, id TEXT UNIQUE, conversation TEXT, date TEXT,
-          author TEXT,text TEXT, batch INTEGER,answer TEXT);
-        CREATE TABLE IF NOT EXISTS batches(
-          id INTEGER PRIMARY KEY, first_seq INTEGER,last_seq INTEGER,raw TEXT,review TEXT);
-        CREATE TABLE IF NOT EXISTS facts(id TEXT PRIMARY KEY, body TEXT);
-        """)
-
-        with self.transaction():
-            if "source_id" not in {
-                r[1] for r in self.db.execute("PRAGMA table_info(messages)")
-            }:
-                self.db.execute(
-                    "ALTER TABLE messages ADD COLUMN source_id TEXT NOT NULL DEFAULT 'user'"
-                )
-
-    @contextmanager
-    def transaction(self):
-        with self.lock:
-            self.db.execute("BEGIN IMMEDIATE")
-            try:
-                yield
-                self.db.commit()
-            except BaseException:
-                self.db.rollback()
-                raise
-
-    def close(self):
-        with self.lock:
-            self.db.close()
-
-    def _receipt(self, id, signature):
-        row = self.db.execute(
-            "SELECT signature,result FROM receipts WHERE id=?", (id,)
-        ).fetchone()
-        if row:
-            if row["signature"] != signature:
-                raise ValueError("conflicting event id")
-            return json.loads(row["result"])
-
-    def _remember(self, id, signature, result):
-        self.db.execute(
-            "INSERT INTO receipts VALUES(?,?,?)", (id, signature, json.dumps(result))
-        )
-        return result
-
-    def _blocked(self, id, source, reason, signature):
-        alert = {"event_id": id, "source_id": source, "reason": reason}
-        return self._remember(
-            id, signature, {"status": "blocked", "new": False, "alert": alert}
-        )
-
+class Memory(SQLiteStore):
     @staticmethod
     def _validate(id, conversation, date, author, text, source_id):
         check_id(id)
@@ -104,29 +32,6 @@ class Memory:
         ):
             raise ValueError("invalid metadata")
         instant(date)
-
-    def _retired(self, id):
-        return bool(
-            self.db.execute("SELECT 1 FROM retired WHERE id=?", (id,)).fetchone()
-        )
-
-    def _append(
-        self, id, conversation, date, author, text, answer=None, source_id="user"
-    ):
-        data = (id, conversation, date, author, text, answer, source_id)
-        old = self.db.execute(
-            "SELECT id,conversation,date,author,text,answer,source_id FROM messages WHERE id=?",
-            (id,),
-        ).fetchone()
-        if old:
-            if tuple(old) != data:
-                raise ValueError("conflicting event id")
-            return False
-        self.db.execute(
-            "INSERT INTO messages(id,conversation,date,author,text,answer,source_id) VALUES(?,?,?,?,?,?,?)",
-            data,
-        )
-        return True
 
     def _gate(self, op, id, conversation, date, author, text, source_id):
         self._validate(id, conversation, date, author, text, source_id)
@@ -145,33 +50,38 @@ class Memory:
             return {"status": "suppressed", "new": False}
         return None
 
-    def ingest(self, *, id, conversation, date, author, text, source_id="user"):
+    def ingest(
+        self,
+        *,
+        id,
+        conversation,
+        date,
+        author,
+        text,
+        source_id="user",
+        author_id=None,
+        entities=None,
+    ):
+        bound = bindings(entities, author, author_id, source_id)
         with self.transaction():
             if result := self._gate(
                 "append", id, conversation, date, author, text, source_id
             ):
                 return result
             new = self._append(
-                id, conversation, date, author, text, source_id=source_id
+                id,
+                conversation,
+                date,
+                author,
+                text,
+                source_id=source_id,
+                entities=bound,
             )
             return {"status": "buffered" if new else "duplicate", "new": new}
 
     def append(self, **params):
         """Compatibility API. Use ingest() for the reason or alerts() for the audit."""
         return self.ingest(**params)["new"]
-
-    def alerts(self):
-        with self.lock:
-            rows = self.db.execute("SELECT result FROM receipts ORDER BY rowid")
-            return [
-                r["alert"] for (body,) in rows if "alert" in (r := json.loads(body))
-            ]
-
-    def _facts(self):
-        return [
-            Fact(**json.loads(r[0]))
-            for r in self.db.execute("SELECT body FROM facts ORDER BY rowid")
-        ]
 
     def forget(
         self,
@@ -248,127 +158,19 @@ class Memory:
             if callable(hook := getattr(self.model, "before_forget", None)):
                 hook()
             result = erase(self.db, plan, rows, date)
+            if self._live is not None:
+                if plan.edits:
+                    # A split changes both the surface forms and the source of a role.
+                    self._live = None
+                else:
+                    self._live.forget(plan)
             return self._remember(id, signature, result)
-
-    @property
-    def version(self):
-        with self.lock:
-            return self.db.execute(
-                "select coalesce(max(id),0) from batches"
-            ).fetchone()[0]
-
-    def _rows(self, pending):
-        condition = "batch is null" if pending else "batch is not null"
-        return [
-            dict(r)
-            for r in self.db.execute(
-                "select seq,id,conversation,date,author,text,batch,source_id from messages where "
-                + condition
-                + " order by seq"
-            )
-        ]
-
-    def graph(self, version=None):
-        with self.lock, nullcontext() if self.db.in_transaction else self.transaction():
-            facts = self._facts()
-            include = {
-                s
-                for f in facts
-                if version is not None and f.correct and f.since <= version
-                for s in f.sources
-            }
-            messages = [
-                m
-                for m in self._rows(False)
-                if version is None or m["batch"] <= version or m["id"] in include
-            ]
-            return Graph(facts, messages, version)
-
-    def _save(self, f):
-        self.db.execute(
-            "insert or replace into facts values (?,?)",
-            (f.id, json.dumps(asdict(f), ensure_ascii=False)),
-        )
 
     def _flush(self):
         batch = self._rows(True)
         if not batch:
             return self.version
-        g = self.graph()
-        version = self.version + 1
-        if hasattr(self.model, "write"):
-            raw, allowed = self.model.write(g, batch)
-        else:
-            prompt, allowed = g.prompt(batch)
-            raw = self.model("write", prompt)
-        facts = parse(raw, batch, allowed, version)
-        messages = {**g.messages, **{m["id"]: m for m in batch}}
-        blocked = {}
-        for f in facts:
-            reason = invalid_change(f, g.facts.get(f.replaces), messages)
-            if reason:
-                for i in f.sources:
-                    if messages[i]["source_id"] != "user" or i == f.sources[-1]:
-                        blocked[i] = reason
-        if blocked:
-            for i, reason in blocked.items():
-                m = messages[i]
-                self.db.execute("DELETE FROM messages WHERE id=?", (i,))
-                signature = fingerprint(
-                    "append",
-                    m["conversation"],
-                    m["date"],
-                    m["author"],
-                    m["text"],
-                    m["source_id"],
-                )
-                self._blocked(i, m["source_id"], reason, signature)
-            facts = [f for f in facts if blocked.keys().isdisjoint(f.sources)]
-            raw = None
-        revised = set()
-        for f in facts:
-            if f.replaces:
-                if f.replaces in revised:
-                    raise ValueError("duplicate revision")
-                revised.add(f.replaces)
-                prev = g.facts[f.replaces]
-                prev.until = version
-                if f.correct:
-                    prev.error = True
-                    f.since = prev.since
-                    f.sources = list(dict.fromkeys(prev.sources + f.sources))
-                self._save(prev)
-            self._save(f)
-        seen = {source for f in facts for source in f.sources}
-        audit = getattr(self.model, "audit", [])
-        review = {
-            "candidates": allowed,
-            "ignored": audit[-1] if audit and not blocked else [],
-            "unlinked": [m["id"] for m in batch if m["id"] not in seen],
-            "records": len(facts),
-        }
-        if callable(mode := getattr(self.model, "write_mode", None)):
-            review["format"] = mode(batch)
-        if blocked:
-            review["blocked"] = sorted(blocked)
-        self.db.execute(
-            "insert into batches values (?,?,?,?,?)",
-            (version, batch[0]["seq"], batch[-1]["seq"], raw, json.dumps(review)),
-        )
-        self.db.execute("update messages set batch=? where batch is null", (version,))
-        return version
-
-    def review(self, version=None):
-        """Return the write audit. Unlinked messages may include intentional skips."""
-        with self.lock:
-            if version is None:
-                version = self.version
-            row = self.db.execute(
-                "select review from batches where id=?", (version,)
-            ).fetchone()
-            if row is None:
-                raise LookupError(version)
-            return json.loads(row["review"])
+        return apply_batch(self, batch, self._current(), self.version + 1)
 
     def quarantine(self, reason):
         """Explicitly skip an invalid extraction in a benchmark. Never infer facts."""
@@ -377,19 +179,9 @@ class Memory:
             if not batch:
                 raise ValueError("empty buffer")
             version = self.version + 1
-            self.db.execute(
-                "insert into batches values (?,?,?,?,?)",
-                (
-                    version,
-                    batch[0]["seq"],
-                    batch[-1]["seq"],
-                    None,
-                    json.dumps({"error": reason}),
-                ),
-            )
-            self.db.execute(
-                "update messages set batch=? where batch is null", (version,)
-            )
+            self._finish(batch, version, None, {"error": reason})
+            if self._live is not None:
+                self._live.extend([dict(m, batch=version) for m in batch], [])
             return version
 
     def flush(self):
@@ -402,8 +194,36 @@ class Memory:
         while not stop.wait(seconds):
             self.flush()
 
-    def ask(self, *, id, conversation, date, author, text, budget=640, method="graph"):
-        from .search import answer
+    def resolve(self, name):
+        """List confirmed identities on the last committed version, without a model call."""
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("name required")
+        with self.transaction():
+            return self._current().aliases.resolve(name)
+
+    def search(self, q, method=DEFAULT_METHOD, budget=640, entity_id=None):
+        """Flush preceding events and rank the live view without taking a snapshot."""
+        if entity_id is not None:
+            entity_key(entity_id)
+        with self.lock:
+            self.flush()
+            with self.transaction():
+                return retrieve(self._current(entity_id), q, method, budget)
+
+    def ask(
+        self,
+        *,
+        id,
+        conversation,
+        date,
+        author,
+        text,
+        budget=640,
+        method=DEFAULT_METHOD,
+        entity_id=None,
+    ):
+        if entity_id is not None:
+            entity_key(entity_id)
 
         with self.lock:
             with self.transaction():
@@ -421,7 +241,10 @@ class Memory:
                         or not old["answer"]
                     ):
                         raise ValueError("conflicting question id")
-                    return json.loads(old["answer"])
+                    cached = json.loads(old["answer"])
+                    if cached.get("entity_id") != entity_id:
+                        raise ValueError("conflicting question scope")
+                    return cached
                 self._flush()
             with self.transaction():
                 # Another connection may have forgotten data between write and read.
@@ -431,9 +254,15 @@ class Memory:
                     return result
                 version = self.version
                 result = answer(
-                    self.graph(), text, self.model, method=method, budget=budget
+                    self._current(entity_id),
+                    text,
+                    self.model,
+                    method=method,
+                    budget=budget,
                 )
                 result["version"] = version
+                if entity_id is not None:
+                    result["entity_id"] = entity_id
                 self._append(
                     id,
                     conversation,

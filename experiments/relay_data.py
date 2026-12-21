@@ -7,9 +7,9 @@ from collections import defaultdict, deque
 from dataclasses import dataclass
 
 from graph_memory.graph import Fact, Graph
-from graph_memory.relay import Request, mentions
 
 from .build import ROOT
+from .relay import Request, mentions
 
 LAYERS = 12
 COLUMNS = 12

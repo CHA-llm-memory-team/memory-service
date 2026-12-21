@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from memory.policy import forget_topics
 
+from .identity import norm
 from .policy import fingerprint, instant, normalize, properties
 
 
@@ -73,7 +74,7 @@ def plan_deletion(messages, facts, conversation, text, event_id):
             if key not in properties(m["text"]):
                 continue
             if m["source_id"] == "user" and not m["text"].endswith("?"):
-                owners.add(m["author"])
+                owners.add(m.get("entities", {}).get(norm(m["author"]), m["author"]))
             rest = split_source(m["text"], key)
             if rest is None:
                 return None
@@ -176,7 +177,8 @@ def erase(db, plan, messages, date):
     db.executemany("DELETE FROM facts WHERE id=?", [(f,) for f in plan.facts])
     db.executemany("DELETE FROM messages WHERE id=?", [(i,) for i in plan.messages])
     db.executemany(
-        "UPDATE messages SET text=? WHERE id=?", [(v, i) for i, v in plan.edits.items()]
+        "UPDATE messages SET text=?,entities='{}' WHERE id=?",
+        [(v, i) for i, v in plan.edits.items()],
     )
     # A reader may have paraphrased an uncited sentence. Invalidate all answer
     # bodies and free-form model traces rather than trusting its citations.

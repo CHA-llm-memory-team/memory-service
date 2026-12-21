@@ -58,7 +58,7 @@ class PrivacyTest(unittest.TestCase):
         self.m.flush()
         self.m.append(**event(4, "Я переехал в Каменск."))
         q = event("q", "Где я живу?")
-        self.assertEqual(self.m.ask(**q)["answer"], "Каменск")
+        self.assertEqual(self.m.ask(**q, method="graph")["answer"], "Каменск")
         self.assertEqual(self.m.graph(1).facts["F2.1"].object, "Кедровск")
         ack = self.m.forget(**request())
         self.assertEqual(ack["deleted"], 3)

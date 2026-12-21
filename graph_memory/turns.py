@@ -15,7 +15,7 @@ def encode_turn(graph, message, known=None):
     # A shared transport ID, calendar day or sender is not sufficient
     # evidence that the sender is revising an earlier assertion.
     if known is None:
-        known = graph.candidates(message["text"])
+        known = graph.candidates(message["text"], [message])
     keys = {f"K{i}": fid for i, fid in enumerate(known, 1)}
     previous = {k: graph.facts[v].describe().split("|", 1)[1] for k, v in keys.items()}
     row = {k: message[k] for k in ("author", "date", "text")}

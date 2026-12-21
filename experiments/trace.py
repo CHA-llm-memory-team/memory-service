@@ -28,7 +28,7 @@ def reader():
 def ranks(graph, question, result):
     """Rank the same event documents as routes(), before and after expansion."""
     hits = graph.index.scores(question).most_common()
-    before = {graph.ids[i]: n for n, (i, _) in enumerate(hits, 1)}
+    before = {key: n for n, (key, _) in enumerate(hits, 1)}
     after = {key: n for n, key in enumerate(result["ranked"], 1)}
     for key in dict.fromkeys([*after, *before]):
         yield key, before.get(key), after.get(key)

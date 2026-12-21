@@ -8,6 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = (
     ("Тесты сервиса", "unittest", "discover", "-s", "tests"),
+    ("Инкрементальная выдача и полные графы", "experiments.incremental", "--check"),
+    ("Тёзки и варианты имён", "experiments.identities", "--check"),
     ("Удаление и защита памяти", "experiments.privacy", "--check"),
     ("Одиночные реплики и потери при записи", "experiments.turns", "--check"),
     ("Извлечение и ответы", "experiments.audit", "--check"),

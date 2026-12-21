@@ -11,10 +11,10 @@ from statistics import mean
 from graph_memory.citations import read
 from graph_memory.graph import Graph, norm
 from graph_memory.models import Journal
-from graph_memory.relay import METHODS, Walker, extract
 
 from .build import OUT
 from .evaluate import BUDGET, save
+from .relay import METHODS, Walker, extract
 from .relay_data import DEPTHS, SHAPES, manual, transcripts, world
 
 DIR = OUT / "chains"

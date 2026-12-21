@@ -75,13 +75,13 @@ class MemoryTest(unittest.TestCase):
             "Омск|q",
         ]
         q = event("q", "Юра переехал в Омск. Где жил раньше?")
-        r = self.m.ask(**q)
-        self.assertEqual(self.m.ask(**q), r)
+        r = self.m.ask(**q, method="graph")
+        self.assertEqual(self.m.ask(**q, method="graph"), r)
         self.assertNotIn("Омск", self.model.calls[0][1])
         self.assertIn("Омск", self.model.calls[1][1])
         self.assertEqual(r["answer"], "Самара")
         self.assertNotIn("q", self.m.graph().messages)
-        r = self.m.ask(**event("next", "Где живёт Юра?"))
+        r = self.m.ask(**event("next", "Где живёт Юра?"), method="graph")
         self.assertEqual(r["answer"], "Омск")
         self.assertEqual(
             [x[0] for x in self.model.calls], ["write", "read", "write", "read"]
@@ -93,8 +93,8 @@ class MemoryTest(unittest.TestCase):
 
     def test_no_assumption(self):
         self.model.queue = ["?|-", [], "?|-"]
-        self.m.ask(**event(1, "А если я перееду в Омск?"))
-        self.m.ask(**event(2, "Где я живу?"))
+        self.m.ask(**event(1, "А если я перееду в Омск?"), method="graph")
+        self.m.ask(**event(2, "Где я живу?"), method="graph")
         self.assertEqual(self.m.graph().facts, {})
         self.assertEqual([x[0] for x in self.model.calls], ["read", "write", "read"])
 
@@ -153,9 +153,9 @@ class MemoryTest(unittest.TestCase):
         self.model.queue = [[fact(1)], RuntimeError("timeout"), "Самара|1"]
         q = event(2, "Где Юра?")
         with self.assertRaises(RuntimeError):
-            self.m.ask(**q)
+            self.m.ask(**q, method="graph")
         self.assertEqual(self.m.version, 1)
-        self.assertEqual(self.m.ask(**q)["answer"], "Самара")
+        self.assertEqual(self.m.ask(**q, method="graph")["answer"], "Самара")
         self.assertEqual([x[0] for x in self.model.calls], ["write", "read", "read"])
 
     def test_unknown_reference(self):
@@ -220,7 +220,7 @@ class MemoryTest(unittest.TestCase):
         with ThreadPoolExecutor(2) as pool:
             flush = pool.submit(self.m.flush)
             self.assertTrue(started.wait(5))
-            ask = pool.submit(self.m.ask, **event("x", "Где Юра?"))
+            ask = pool.submit(self.m.ask, **event("x", "Где Юра?"), method="graph")
             release.set()
             self.assertEqual(flush.result(), 1)
             self.assertEqual(ask.result()["version"], 1)

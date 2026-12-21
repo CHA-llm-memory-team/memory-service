@@ -8,7 +8,6 @@ from pathlib import Path
 
 from .models import Journal
 from .policy import SOURCES, check_source
-from .search import retrieve
 from .store import Memory
 from .turns import EventWriter
 
@@ -32,16 +31,15 @@ def dispatch(memory, command, *, source_id="user"):
     if action in ("flush", "end"):
         return {"version": memory.flush()}
     if action == "ask":
-        params.setdefault("method", "evidence")
         return memory.ask(**params)
+    if action == "resolve":
+        return memory.resolve(**params)
     if action == "review":
         return memory.review(**params)
     if action == "graph":
         return memory.graph(**params).export()
     if action == "search":
-        with memory.lock:
-            memory.flush()
-            return retrieve(memory.graph(), **params)
+        return memory.search(**params)
     raise ValueError(f"unknown op {action}")
 
 

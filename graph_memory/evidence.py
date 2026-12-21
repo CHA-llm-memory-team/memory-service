@@ -14,6 +14,8 @@ Example:
 
 
 def context(g, q, budget):
+    if budget < 1:
+        raise ValueError("budget")
     trace = routes(g, q)
     groups = []
     rendered = []
@@ -34,7 +36,7 @@ def context(g, q, budget):
             continue
         rendered.append(text)
         used += len(text) + 1
-        groups.append({"event": node, "ids": f.sources})
+        groups.append({"event": node, "ids": list(f.sources)})
         chosen.update(f.sources)
     return dict(
         **trace,
