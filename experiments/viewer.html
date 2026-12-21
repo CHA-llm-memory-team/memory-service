@@ -22,6 +22,8 @@ p{margin:10px 0 16px}.quote{padding:12px 0 14px;border-top:1px solid #c9d6d3}.qu
 details{margin:10px 0;border-top:1px solid #c9d6d3;padding-top:10px}summary{cursor:pointer;font-weight:550}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,monospace}.small{font-size:14px;color:#395764}footer{margin-top:16px}.route{width:100%;display:block;padding:9px 10px;text-align:left;border-radius:6px;font-size:15px}.route+.route{border-top:1px solid #d5dfdd}#detail{padding:10px 0 0}.go{display:flex;gap:9px}#dismiss{text-decoration:underline;font-size:14px}.label{color:#80ead2}.one{color:#ffc585}
 @media(max-width:900px){main{padding:14px 4vw}section{display:block}figure{min-height:0}aside{margin-top:18px;max-height:none}nav button{font-size:13px;padding:7px 9px}svg{max-height:53vh;min-height:auto}footer{position:sticky;bottom:0;background:#f6f7f3;padding:10px 0}.caption{display:none}figcaption{font-size:12px;gap:9px}figure .row{padding:12px 12px 0}#next,#back{padding:8px 14px}}
 @media(prefers-reduced-motion:no-preference){svg g{animation:appear .38s ease-out}@keyframes appear{from{opacity:.1}to{opacity:1}}}
+.verdict{margin-top:7px;line-height:1.35;font-size:15px}.proof{margin:8px 0 0;padding-top:7px;border-color:#acc4bd;font-size:14px}.audit{margin-top:13px}.audit>b{color:#203d49}.audit .quote{margin-top:4px;padding-top:6px}.fast{display:flex;gap:7px;margin:6px 0 11px}.fast button{border:1px solid #9db7b2;border-radius:6px;font-size:14px;font-weight:600;flex:1;padding:7px 4px}.methodNote{margin:0 0 14px}#panel{overflow-wrap:anywhere}
+@media(min-width:901px) and (max-height:850px){main{padding-top:10px;padding-bottom:8px}header{padding-bottom:8px}h1{font-size:clamp(26px,4.7vh,38px);margin:12px 0}section{height:max(390px,calc(100dvh - 194px))}aside{max-height:100%}figure{min-height:0}svg{min-height:0;flex:1}footer{margin-top:9px}#next,#back{padding:7px 16px}.box{padding:12px 14px}h2{font-size:21px}}
 </style></head>
 <body><main>
 <header><div class="row"><select id="domain" aria-label="История"><option value="tts">Команда TTS</option><option value="personal">Личный ассистент</option></select><small>Запись прогона · Qwen 7B</small></div><nav id="nav" aria-label="Этапы"></nav></header>
@@ -46,19 +48,44 @@ const body={tts:['Новая функция, участник и проект п
 const label=['Начало','Связь','Изменения','Обзор','Поиск','Ответ'];
 const controls=['recent','bm25','path','graph','fusion','evidence','lexical','linked'],names=['Последние реплики','Текстовый поиск BM25','Один путь','Пути и окрестности','Граф и текст (RRF)','События с цитатами','Сравнение · BM25','Сравнение · Граф и текст'];
 function quote(id){let m=DATA[domain].messages[id];return m?'<div class="quote"><div>'+esc(m.author)+'<small>'+m.date.slice(8)+'.'+m.date.slice(5,7)+' · '+esc(id)+'</small></div>'+esc(m.text)+'</div>':''}
+function review(r){
+ const x=r.review, absent=x.not_found.join(', '),uncited=x.uncited.join(', ');
+ const message={
+  complete:'Значение и ссылки совпали с разметкой.',
+  search:'Поиск пропустил '+absent+'.',
+  answer:'Все нужные реплики есть. Ответ не совпал с эталоном.',
+  citation:'Поиск нашёл все реплики. В ответе нет ссылки на '+uncited+'.',
+  refusal:r.grounded?'Модель корректно отказалась отвечать.':'В истории нет ответа. Модель не прошла проверку отказа.'
+ };
+ let tips='<div class="verdict" data-status="'+x.stage+'">'+esc(message[x.stage])+'</div>';
+ if(!x.required.length)return tips;
+ const items=x.required.map(id=>{
+  const label=r.sources.includes(id)?'В ссылках':r.ids.includes(id)?'В контексте без ссылки':'Не попала в контекст';
+  return '<div class="audit"><b>'+label+'</b>'+quote(id)+'</div>';
+ }).join('');
+ return tips+'<details class="proof"><summary>Сверить с разметкой</summary>'+items+'<p class="small">Эти метки видны только при проверке. Поиск и модель их не получали.</p></details>'
+}
+function methodPicker(){
+ return '<label class="cap" for="method">Метод отбора</label><select id="method">'+controls.map((x,i)=>'<option '+(x===method?'selected':'')+' value="'+x+'">'+names[i]+'</option>').join('')+'</select>';
+}
+function quickMethods(){
+ const options=[['evidence','Блоки'],['lexical','BM25'],['linked','Гибрид']];
+ return '<div class="fast" aria-label="Быстрое сравнение">'+options.map(([id,text])=>'<button data-method="'+id+'" aria-pressed="'+(method===id)+'">'+text+'</button>').join('')+'</div>';
+}
+function plural(n,one,two,many){const k=n%10;return n+' '+(n%100>=11&&n%100<=14?many:k===1?one:k>1&&k<5?two:many)}
 function uniq(ar){return [...new Set(ar)]}
 function asRoute(g,p){return p.map(k=>esc(g.nodes[k])).join(' → ')}
 function detail(k,g){
 chosen=k;
 
-let fs=g.facts.filter(f=>f.id==k||g.edges.some(([a,b])=>(a==k&&b==f.id)||(b==k&&a==f.id)));
-$('detail').innerHTML='<div class="row"><strong>'+esc(g.nodes[k])+'</strong><button id="dismiss">Закрыть</button></div>'+fs.map(f=>'<p class="small">'+esc([f.subject,f.relation,f.object,f.party,f.topic].filter(s=>s!=='-').join(' · '))+'<br>'+f.id+' · '+esc(f.sources.join(', '))+'</p>'+f.sources.map(quote).join('')).join('');
+let fs=g.facts.filter(f=>f.id==k||(!k.startsWith('F')&&g.edges.some(([a,b])=>(a==k&&b==f.id)||(b==k&&a==f.id))));
+$('detail').innerHTML='<div class="row"><strong>'+esc(g.nodes[k])+'</strong><button id="dismiss">Закрыть</button></div>'+fs.map(f=>'<p class="small">'+'<strong>'+esc(f.relation)+'</strong><br>'+[['Кто',f.subject],['Объект',f.object],['Тема',f.topic],['Другой участник',f.party]].filter(([,v])=>v!=='-').map(([label,v])=>label+' — '+esc(v)).join('<br>')+'<br>'+f.id+' · '+esc(f.sources.join(', '))+'</p>'+f.sources.map(quote).join('')).join('');
 $('dismiss').onclick=()=>{chosen='';$('detail').innerHTML='';$('panel').hidden=false};
 $('panel').hidden=true;$('detail').parentElement.scrollTop=0;
 }
 const coords=new Map();
 function overview(g){
- const key=domain+g.facts.length;
+ const key=domain+':'+DATA[domain].states.indexOf(g);
  if(coords.has(key))return coords.get(key);
  const N=Object.keys(g.nodes), index=new Map(N.map((k,i)=>[k,i])),links=g.edges.map(([a,b])=>[index.get(a),index.get(b)]);
  let p=N.map((k,i)=>[390+Math.cos(i*2.4)*Math.sqrt(i+1)*20,235+Math.sin(i*2.4)*Math.sqrt(i+1)*13]);
@@ -79,7 +106,19 @@ function draw(g,focus,high){
  const main=focus.filter(k=>k[0]=='F').slice(0,3);
  const ends=uniq(g.edges.flatMap(([a,b])=>main.includes(a)?[b]:main.includes(b)?[a]:[])).filter(k=>k[0]!='F');
  let pick=large?names:uniq([...main,...high.filter(k=>k[0]!='F'),...ends]).slice(0,9);
- if(!pick.length){$('legend').textContent='Отбор по тексту';$('map').innerHTML='<text x="390" y="235" text-anchor="middle">Нет пути для этого метода</text>';return}
+ if(!pick.length){
+  $('legend').textContent='Отбор по тексту';
+  const excerpts=DATA[domain].rows.filter(r=>r.method===method)[question].ids;
+  const text=excerpts.length?'Реплики в порядке разговора':'В контекст не попало ни одной реплики';
+  const rows=excerpts.slice(0,7).map((id,i)=>{
+    const m=DATA[domain].messages[id], y=88+49*i;
+    const value=m.author+' — '+m.text;
+    return '<text x="54" y="'+y+'" style="fill:#80ead2">'+esc(id)+'</text><text x="146" y="'+y+'">'+esc(value.length>58?value.slice(0,57)+'…':value)+'</text>';
+  });
+  $('map').innerHTML='<text x="54" y="36" style="font-size:21px">'+text+'</text>'+rows.join('')+
+   (excerpts.length>7?'<text x="54" y="442">Остальные реплики доступны в полном контексте</text>':'');
+  return;
+ }
  let at;
  if(large)at=overview(g);
  else {
@@ -128,7 +167,7 @@ function render(){
  $('nav').innerHTML=label.map((x,i)=>'<button aria-pressed="'+(i==stage)+'">'+x+'</button>').join('');
  [...$('nav').children].forEach((b,i)=>b.onclick=()=>go(i));
  $('title').textContent=titles[domain][stage];
- $('counts').textContent='Версия '+(v+1)+'   /   '+Object.keys(g.nodes).length+' вершин   /   '+g.edges.length+' связей';
+ $('counts').textContent='Версия '+(v+1)+'   /   '+plural(Object.keys(g.nodes).length,'вершина','вершины','вершин')+'   /   '+plural(g.edges.length,'связь','связи','связей');
  $('scope').textContent=all?'К фрагменту':'Весь граф';$('scope').hidden=stage==3;
  $('back').disabled=stage==0;$('next').textContent=['Обещание →','Через неделю →','Весь месяц →','Задать вопрос →','Показать ответ →','Сначала ↺'][stage];
  if(domain=='personal'&&stage<3)$('next').textContent='Дальше →';
@@ -148,7 +187,7 @@ function render(){
   else s+='<p class="small">Изменение числа связей за шаг — '+((g.edges.length>=before.edges.length)?'+':'')+(g.edges.length-before.edges.length)+'. Исключено вершин — '+removed.length+'.</p>';
   if(v===d.states.length-1)s+='<p>'+esc(body[domain][stage])+'</p>';
   s+='<details><summary>Реплики этого разговора</summary>'+batch.map(m=>quote(m.id)).join('')+'</details>';
-  if(g.review)s+='<details><summary>Проверка обновления</summary><p>Создано записей — '+(g.review.records||0)+'. Сообщений без связи — '+(g.review.unlinked||[]).length+'. Замечаний к формату — '+(g.review.ignored||[]).length+'.</p></details>';
+  if(g.review&&!g.failure)s+='<details><summary>Проверка обновления</summary><p>Создано записей — '+(g.review.records||0)+'. Сообщений без связи — '+(g.review.unlinked||[]).length+'. Замечаний к формату — '+(g.review.ignored||[]).length+'.</p></details>';
   high=added;
  }
  if(stage<3){
@@ -169,11 +208,20 @@ function render(){
  const top=(stage===5&&best)||r.groups?.[0]?.event||r.ranked[0];
  const idx=routeChoice>=0?routeChoice:Math.max(0,r.paths.findIndex(path=>path.includes(top)));
  high=r.paths[idx]||[];
+ // On a cited block, also light up an answer entity actually adjacent to the event.
+ if(stage===5&&best&&high.includes(best)){
+   const match=g.edges.find(([a,b])=>(a===best||b===best)&&
+     g.nodes[a===best?b:a].toLowerCase()===r.answer.trim().toLowerCase());
+   if(match)high=uniq([...high,match[0],match[1]]);
+ }
  focus=uniq([...high,...(top?[top]:[]),...r.ranked.slice(0,3)]).slice(0,7);
  if(stage==4){
- s+='<div class="cap">Точки входа</div><p>'+esc(r.anchors.map(k=>g.nodes[k]).join(' · ')||'Прямых совпадений нет')+'</p><div class="cap">Отобранные пути</div>'+r.paths.map((p,i)=>'<button type="button" class="route" data-route="'+i+'" aria-pressed="'+(i===idx)+'">'+asRoute(g,p)+'</button>').join('')+'<p class="small">В контексте '+r.ids.length+' реплик, '+r.context.length+' символов из 640.</p>';
+ s+='<div class="cap">Точки входа</div><p>'+esc(r.anchors.map(k=>g.nodes[k]).join(' · ')||'Прямых совпадений нет')+'</p><div class="cap">Отобранные пути</div>'+r.paths.map((p,i)=>'<button type="button" class="route" data-route="'+i+'" aria-pressed="'+(i===idx)+'">'+asRoute(g,p)+'</button>').join('')+'<p class="small">В контексте '+plural(r.ids.length,'реплика','реплики','реплик')+', '+plural(r.context.length,'символ','символа','символов')+' из 640.</p>';
  }else{
- s+='<div class="box '+(r.grounded?'':'warn')+'"><div class="cap">Ответ Qwen 7B</div><div class="answer">'+esc(r.answer=='?'?'Нет подтверждённого ответа':r.answer)+'</div><p class="small">'+esc(r.sources.join(' · '))+(r.grounded?'':' · строгая проверка не пройдена')+'</p></div><label class="cap" for="method">Метод отбора</label><select id="method">'+controls.map((x,i)=>'<option '+(x==method?'selected':'')+' value="'+x+'">'+names[i]+'</option>').join('')+'</select>'+r.sources.map(quote).join('');
+ s+='<div class="box '+(r.grounded?'':'warn')+'"><div class="cap">Ответ Qwen 7B</div><div class="answer">'+esc(r.answer=='?'?'Нет подтверждённого ответа':r.answer)+'</div>'+review(r)+'</div>';
+ s+=quickMethods()+methodPicker();
+ s+='<p class="small methodNote">'+(r.method==='linked'||r.method==='lexical'?'Парное сравнение. Для BM25 и гибрида инструкция одинакова.':r.method==='evidence'?'Режим демонстрации. Одна ссылка раскрывает целый блок реплик.':'Первый эксперимент. Ссылки указывают на отдельные реплики.')+'</p>';
+ if(r.sources.length)s+='<div class="cap">На что сослалась модель</div>'+r.sources.map(quote).join('');
  }
  s+='<details '+(stage==4?'open':'')+'><summary>Что получила модель</summary><pre>'+esc(r.context||'Пустой контекст')+'</pre></details>';
  if(stage==5&&(r.method=='linked'||r.method=='lexical')){
@@ -187,16 +235,19 @@ function render(){
  const rejected=d.states.slice(0,v+1).map((state,i)=>state.failure?i+1:null).filter(Boolean);
  if(stage>=3&&rejected.length)s+='<details><summary>Пропуски при записи ('+rejected.length+')</summary><p class="small">Граф не получил данные из пакетов '+rejected.join(', ')+'. Исходные реплики остались в журнале. На них может опираться текстовый поиск.</p></details>';
  $('panel').innerHTML=s;
+ $('panel').querySelectorAll('[data-method]').forEach(btn=>btn.onclick=()=>{method=btn.dataset.method;routeChoice=-1;render()});
  $('panel').querySelectorAll('[data-route]').forEach(btn=>btn.onclick=()=>{routeChoice=Number(btn.dataset.route);render()});
  if($('version'))$('version').onchange=e=>{snapshot=Number(e.target.value)-1;render();$('version').focus({preventScroll:true})};
  if($('query'))$('query').onchange=e=>{question=Number(e.target.value);routeChoice=-1;render()};
  if($('method'))$('method').onchange=e=>{method=e.target.value;routeChoice=-1;render()};
  draw(g,focus,high);
 }
-function go(n){routeChoice=-1;snapshot=-1;stage=(n+6)%6;method='evidence';all=false;render()}
+function go(n){if(n===6)question=0;routeChoice=-1;snapshot=-1;stage=(n+6)%6;method='evidence';all=false;render()}
 $('domain').onchange=e=>{domain=e.target.value;question=0;go(0)};
 $('scope').onclick=()=>{all=!all;render()};
 $('next').onclick=()=>go(stage+1);$('back').onclick=()=>go(stage-1);
-document.addEventListener('keydown',e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;if(e.key=='ArrowRight')go(stage+1);if(e.key=='ArrowLeft'&&stage)go(stage-1);if(e.key=='Escape')render()});
+document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;
+if(e.key==='PageDown'||e.key==='PageUp'){e.preventDefault();go(Math.min(5,Math.max(0,stage+(e.key==='PageDown'?1:-1))));return}
+if(['SELECT','INPUT'].includes(e.target.tagName))return;if(e.key=='ArrowRight')go(stage+1);if(e.key=='ArrowLeft'&&stage)go(stage-1);if(e.key=='Escape')render()});
 render();
 </script></body></html>

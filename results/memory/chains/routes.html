@@ -31,6 +31,7 @@ td:first-child,th:first-child{text-align:left}th{background:#163749;color:white;
 .pairs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 16px}
 .pairs button{font:600 14px system-ui;color:#164e41;padding:7px 10px;border:1px solid #8da7a2;background:white;border-radius:6px;cursor:pointer}
 .pairs button:hover,.pairs button[aria-pressed=true]{color:white;background:#16554a}
+.shortcuts{display:flex;flex-wrap:wrap;gap:6px 22px}.shortcuts a{color:#006149;font-size:15px;text-underline-offset:3px}
 </style></head>
 <body><header><div>
 <b>Память на графе знаний / Эксперимент с передачей данных</b>
@@ -41,6 +42,7 @@ td:first-child,th:first-child{text-align:left}th{background:#163749;color:white;
 <div class="controls"><label>Вопрос из 24<select id="case"></select></label><label>Метод<select id="method"></select></label></div>
 <small>Сравнение графа Qwen и многошагового BM25. Нажмите на группу для перехода к следующему примеру.</small>
 <div id="pairs" class="pairs"></div>
+<div class="shortcuts"><a href="#1">№ 1. Где потерялась связь</a><a href="#18">№ 18. Пять передач логов</a></div>
 <h2 id="q"></h2>
 <p id="hint"></p>
 <div id="paths" class="path"></div>
@@ -119,5 +121,16 @@ function table(rows,methods,live){
 function shape(){el('structure').innerHTML=table(data.summary.filter(r=>r.shape===el('shape').value),['bm25','order','undirected','directed','indexed_roles','missing'],false)}
 el('language').innerHTML=table(data.live,modes,true);
 el('shape').onchange=shape;el('method').onchange=draw;el('case').onchange=draw;
-shape();draw();
+function openCase(){
+ const id=Number(location.hash.slice(1));
+ if(Number.isInteger(id)&&id>=1&&id<=base.length)el('case').value=String(id-1);
+ draw();
+}
+document.querySelectorAll('.shortcuts a').forEach(a=>a.onclick=()=>{
+  el('case').value=String(Number(a.hash.slice(1))-1);
+  el('method').value='extracted';
+  draw();
+});
+window.addEventListener('hashchange',openCase);
+shape();openCase();
 </script></body></html>
