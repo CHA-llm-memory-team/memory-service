@@ -117,6 +117,10 @@ def fusion(g, q, groups):
 
 
 def retrieve(g, q, method="graph", budget=640):
+    if method in ("lexical", "expanded", "linked"):
+        from .linked import LinkedIndex
+
+        return LinkedIndex(g).search(q, method, budget)
     if method == "evidence":
         from .evidence import context
 
@@ -151,6 +155,10 @@ def retrieve(g, q, method="graph", budget=640):
 
 
 def answer(g, q, model, method="graph", budget=640):
+    if method in ("lexical", "expanded", "linked"):
+        from .citations import read
+
+        return read(q, retrieve(g, q, method, budget), model, method)
     if method == "evidence":
         from .evidence import respond
 

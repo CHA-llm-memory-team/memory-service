@@ -134,12 +134,13 @@ def parse(raw, messages, allowed, version):
 
 
 class Index:
-    def __init__(self, records):
+    def __init__(self, records, tokenizer=tokens):
+        self.tokenizer = tokenizer
         self.rows = list(records)
         self.postings = defaultdict(list)
         self.lengths = []
         for i, s in enumerate(self.rows):
-            words = tokens(s)
+            words = self.tokenizer(s)
             self.lengths.append(len(words))
             for w, n in Counter(words).items():
                 self.postings[w].append((i, n))
@@ -147,7 +148,7 @@ class Index:
 
     def scores(self, q):
         result = Counter()
-        for w in sorted(set(tokens(q))):
+        for w in sorted(set(self.tokenizer(q))):
             hits = self.postings.get(w, ())
             idf = math.log(1 + (len(self.rows) - len(hits) + 0.5) / (len(hits) + 0.5))
             for i, n in hits:
