@@ -44,7 +44,7 @@ personal:['Тренировки по вторникам','Одно имя у р�
 const intro={tts:[['T01.1'],['T01.1','T01.2'],['T03.2','T03.3','T03.5','T03.6']],personal:[['P01.1'],['P01.1','P01.2'],['P03.1','P03.2','P03.3']]};
 const body={tts:['Новая функция, участник и проект появляются в памяти после разбора встречи.','Имя проекта прозвучало в предыдущей реплике. Эту связь нужно восстановить из контекста.','Задача переходит к Лене. Ранее данное обещание Ильи остаётся частью истории.','За это время Илья предложил помощь ещё нескольким людям. У Саши тоже появилось несколько проектов. Одного имени недостаточно.'],personal:['Тренер и день занятий — два разных свойства.','Вера упомянута как стоматолог. Позже это имя появится ещё и в разговоре о тренировках.','Перенос поездки меняет дату и место ночлега.','Меняются тренер, работа и планы поездок. В разговоре о сестре пользователь исправляет название города.']};
 const label=['Начало','Связь','Изменения','Обзор','Поиск','Ответ'];
-const controls=['recent','bm25','path','graph','fusion','evidence'],names=['Последние реплики','Текстовый поиск BM25','Один путь','Пути и окрестности','Граф и текст (RRF)','События с цитатами'];
+const controls=['recent','bm25','path','graph','fusion','evidence','lexical','linked'],names=['Последние реплики','Текстовый поиск BM25','Один путь','Пути и окрестности','Граф и текст (RRF)','События с цитатами','Сравнение · BM25','Сравнение · Граф и текст'];
 function quote(id){let m=DATA[domain].messages[id];return m?'<div class="quote"><div>'+esc(m.author)+'<small>'+m.date.slice(8)+'.'+m.date.slice(5,7)+' · '+esc(id)+'</small></div>'+esc(m.text)+'</div>':''}
 function uniq(ar){return [...new Set(ar)]}
 function asRoute(g,p){return p.map(k=>esc(g.nodes[k])).join(' → ')}
@@ -176,6 +176,11 @@ function render(){
  s+='<div class="box '+(r.grounded?'':'warn')+'"><div class="cap">Ответ Qwen 7B</div><div class="answer">'+esc(r.answer=='?'?'Нет подтверждённого ответа':r.answer)+'</div><p class="small">'+esc(r.sources.join(' · '))+(r.grounded?'':' · строгая проверка не пройдена')+'</p></div><label class="cap" for="method">Метод отбора</label><select id="method">'+controls.map((x,i)=>'<option '+(x==method?'selected':'')+' value="'+x+'">'+names[i]+'</option>').join('')+'</select>'+r.sources.map(quote).join('');
  }
  s+='<details '+(stage==4?'open':'')+'><summary>Что получила модель</summary><pre>'+esc(r.context||'Пустой контекст')+'</pre></details>';
+ if(stage==5&&(r.method=='linked'||r.method=='lexical')){
+   const pair=d.rows.filter(x=>x.id===r.id&&(x.method=='linked'||x.method=='lexical'));
+   s+='<details open><summary>Одинаковая инструкция и бюджет</summary>'+pair.map(x=>'<p class="small"><b>'+esc(x.method=='linked'?'Граф и текст':'BM25')+'</b> · '+esc(x.answer=='?'?'Нет ответа':x.answer)+'<br>'+esc(x.found==null?'Проверка отказа':x.found?'Все нужные реплики найдены':'Часть реплик потеряна')+' · '+esc(x.grounded?'Зачёт':'Нет зачёта')+'</p>').join('')+'</details>';
+   s+='<details><summary>Как проверить номера в ответе</summary>'+r.ids.map((id,i)=>'<p class="small">['+(i+1)+'] '+esc(id)+'</p>').join('')+'</details>';
+ }
  if(stage==5&&r.groups)s+='<details><summary>Как раскрываются номера блоков</summary>'+r.groups.map((group,i)=>'<p class="small">['+(i+1)+'] '+esc(group.event)+' → '+esc(group.ids.join(', '))+'</p>').join('')+'</details>';
  if(stage==5)s+='<details><summary>Исходный ответ</summary><pre>'+esc(r.raw)+'</pre></details>';
  }

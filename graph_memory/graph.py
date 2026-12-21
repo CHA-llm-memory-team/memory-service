@@ -140,7 +140,7 @@ class Index:
         self.postings = defaultdict(list)
         self.lengths = []
         for i, s in enumerate(self.rows):
-            words = self.tokenizer(s)
+            words = list(self.tokenizer(s))
             self.lengths.append(len(words))
             for w, n in Counter(words).items():
                 self.postings[w].append((i, n))

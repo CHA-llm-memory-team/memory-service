@@ -16,11 +16,13 @@ DOMAINS = ("tts", "personal", "museum")
 METHODS = ("lexical", "linked")
 
 
-def snapshots():
+def snapshots(live=False):
     result = {}
     for domain in DOMAINS:
         base = DIR if domain == "museum" else OUT / "v2"
-        writer = SlotWriter(Journal(base / (domain + ".jsonl")))
+        writer = SlotWriter(
+            Journal(base / (domain + ".jsonl"), live and domain == "museum")
+        )
         memory, _states = build(domain, writer)
         result[domain] = memory.graph()
         memory.close()
@@ -53,7 +55,7 @@ def summary(rows):
 
 
 def evaluate(live=False, check=False, baseline=False):
-    graphs = snapshots()
+    graphs = snapshots(live)
     model = Journal(DIR / "answers.jsonl", live)
     rows = []
     for method in METHODS[:1] if baseline else METHODS:

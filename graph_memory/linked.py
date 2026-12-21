@@ -6,6 +6,7 @@ refer to existing message IDs. The reader always receives verbatim quotes.
 
 import math
 from collections import Counter, defaultdict
+from itertools import islice
 
 from .citations import pack
 from .graph import Index, line, norm, tokens
@@ -83,7 +84,7 @@ class LinkedIndex:
                     if other != node:
                         yield other, 0.60 / math.sqrt(len(nodes) - 1), "~" + word
 
-    def search(self, q, method="linked", budget=640):
+    def search(self, q, method="linked", budget=640, *, top_k=None):
         if method not in ("lexical", "expanded", "linked"):
             raise ValueError(method)
         raw = self.literal.scores(q)
@@ -91,7 +92,11 @@ class LinkedIndex:
         if method == "lexical":
             return dict(
                 **trace,
-                **pack(self.graph, (self.ids[i] for i, _ in raw.most_common()), budget),
+                **pack(
+                    self.graph,
+                    islice((self.ids[i] for i, _ in raw.most_common()), top_k),
+                    budget,
+                ),
             )
         a, b = unit(raw), unit(self.fuzzy.scores(q))
         text = {
@@ -132,7 +137,9 @@ class LinkedIndex:
                 if score[other] < 0.72 * value:
                     score[other] = 0.72 * value
                     bridges[other] = [sid, "reply", other]
-        selected = pack(g, (sid for sid, _ in score.most_common()), budget)
+        selected = pack(
+            g, islice((sid for sid, _ in score.most_common()), top_k), budget
+        )
         return dict(
             **trace,
             **selected,

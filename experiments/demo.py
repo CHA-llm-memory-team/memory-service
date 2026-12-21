@@ -7,11 +7,18 @@ from graph_memory.slots import SlotWriter
 
 from .build import OUT, ROOT, build
 from .evaluate import evaluate
+from .matched import DIR
+from .matched import evaluate as matched
 
 
 def main():
     evaluate(check=True, slots=True)
     data = json.loads((OUT / "v2" / "evaluation.json").read_text())
+    matched(check=True)
+    paired = json.loads((DIR / "evaluation.json").read_text())
+    for row in paired["rows"]:
+        if row["domain"] in ("personal", "tts"):
+            data["rows"].append(row)
     payload = {}
     for name in ("tts", "personal"):
         m, states = build(name, SlotWriter(Journal(OUT / "v2" / (name + ".jsonl"))))
