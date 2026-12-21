@@ -29,7 +29,7 @@ def batches(name):
         yield result
 
 
-def build(name, model):
+def build(name, model, *, verbose=True):
     service = Memory(":memory:", model)
     states = []
     for group in batches(name):
@@ -40,17 +40,19 @@ def build(name, model):
             version = service.flush()
         except (ValueError, TypeError) as exc:
             failure = str(exc)
-            print(
-                "EXTRACTION REJECTED",
-                name,
-                group[0]["conversation"],
-                failure[:120],
-                flush=True,
-            )
+            if verbose:
+                print(
+                    "EXTRACTION REJECTED",
+                    name,
+                    group[0]["conversation"],
+                    failure[:120],
+                    flush=True,
+                )
             version = service.quarantine(failure)
         graph = service.graph()
         states.append(dict(**graph.export(), failure=failure, review=service.review()))
-        print(name, version, len(graph.facts), len(graph.labels), flush=True)
+        if verbose:
+            print(name, version, len(graph.facts), len(graph.labels), flush=True)
     return service, states
 
 
