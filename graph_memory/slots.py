@@ -40,6 +40,7 @@ def decode(raw, mapping, records):
     ignored = []
     if not raw.strip():
         raise ValueError("empty response")
+    skipped = False
     for line in raw.splitlines():
         if not line.strip():
             continue
@@ -48,7 +49,10 @@ def decode(raw, mapping, records):
         if i not in mapping:
             ignored.append(line)
             continue
-        if row[1:] == ["SKIP"]:
+        # A skip may be followed by extra columns, including a spurious
+        # replacement. It cannot be the subject of a durable assertion.
+        if len(row) > 1 and row[1].upper() == "SKIP":
+            skipped = True
             continue
         # Some responses include extra empty columns near the optional references.
         # Only remove padding, never turn a literal value into an entity or a fact ID.
@@ -102,7 +106,7 @@ def decode(raw, mapping, records):
         if r[-1] != "-" and counts[r[-1].lstrip("!")] > 1:
             ignored.append("ambiguous revision " + r[-1])
             r[-1] = "-"
-    if not result and ignored:
+    if not result and ignored and not skipped:
         raise ValueError("no valid records")
     return json.dumps(result, ensure_ascii=False), ignored
 
@@ -113,6 +117,11 @@ class SlotWriter:
     def __init__(self, journal):
         self.journal = journal
         self.audit = []
+
+    def before_forget(self):
+        if callable(hook := getattr(self.journal, "before_forget", None)):
+            hook()
+        self.audit.clear()
 
     def write(self, graph, batch):
         prompt, sources, records = encode(graph, batch)

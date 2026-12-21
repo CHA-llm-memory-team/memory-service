@@ -48,13 +48,13 @@ class Journal:
     """Replay only the identical prompt. Resume after an interrupted generation."""
 
     def __init__(self, path, live=False, model_path=None):
-        self.path = Path(path)
+        self.path = Path(path) if path is not None else None
         self.live = live
         self.cache = {}
         self.used = []
         self.shared = {}
         self.lock = threading.Lock()
-        if self.path.exists():
+        if self.path and self.path.exists():
             for line in self.path.read_text().splitlines():
                 row = json.loads(line)
                 if row["revision"] != REVISION or row["model"] != MODEL:
@@ -69,8 +69,16 @@ class Journal:
         )
         self.model = None
 
+    def before_forget(self):
+        if self.path is not None:
+            raise ValueError("persistent research journal cannot acknowledge deletion")
+
     def __call__(self, kind, prompt):
         with self.lock:
+            if self.path is None:
+                if not self.live:
+                    raise LookupError("inference disabled, use --live")
+                return self.generate(kind, prompt)["raw"]
             k = key(kind, prompt)
             if k in self.shared:
                 self.used.append(self.shared[k])

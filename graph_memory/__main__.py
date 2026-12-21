@@ -7,18 +7,28 @@ import threading
 from pathlib import Path
 
 from .models import Journal
+from .policy import SOURCES, check_source
 from .search import retrieve
 from .slots import SlotWriter
 from .store import Memory
 
 
-def dispatch(memory, command):
+def dispatch(memory, command, *, source_id="user"):
+    check_source(source_id)
     if not isinstance(command, dict):
         raise TypeError("object expected")
     action = command["op"]
     params = {k: v for k, v in command.items() if k != "op"}
+    if "source_id" in params:
+        raise ValueError("source is assigned by the transport")
     if action == "append":
-        return {"new": memory.append(**params)}
+        return memory.ingest(**params, source_id=source_id)
+    if action == "forget":
+        return memory.forget(**params, source_id=source_id)
+    if source_id != "user":
+        raise ValueError("owner required")
+    if action == "alerts":
+        return memory.alerts()
     if action in ("flush", "end"):
         return {"version": memory.flush()}
     if action == "ask":
@@ -43,10 +53,16 @@ def main():
         "--live", action="store_true", help="allow local MLX generations"
     )
     parser.add_argument("--model-path", type=Path)
+    parser.add_argument(
+        "--source-id",
+        choices=SOURCES,
+        default="user",
+        help="trusted channel for this process",
+    )
     opt = parser.parse_args()
     if opt.interval is not None and opt.interval <= 0:
         parser.error("--interval must be positive")
-    journal = Journal(str(opt.db) + ".jsonl", opt.live, opt.model_path)
+    journal = Journal(None, opt.live, opt.model_path)
     memory = Memory(opt.db, SlotWriter(journal))
     stop = threading.Event()
 
@@ -64,7 +80,12 @@ def main():
     try:
         for line in sys.stdin:
             try:
-                out = {"ok": True, "result": dispatch(memory, json.loads(line))}
+                out = {
+                    "ok": True,
+                    "result": dispatch(
+                        memory, json.loads(line), source_id=opt.source_id
+                    ),
+                }
             except (ValueError, TypeError, LookupError, RuntimeError) as exc:
                 out = {"ok": False, "error": str(exc)}
             print(json.dumps(out, ensure_ascii=False), flush=True)
