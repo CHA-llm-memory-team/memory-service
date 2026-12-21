@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .citations import SYSTEM as CITE
 from .evidence import SYSTEM as EVIDENCE
+from .relay import SYSTEM as RELAY
 from .slots import SYSTEM
 
 MODEL = "mlx-community/Qwen2.5-7B-Instruct-4bit"
@@ -31,6 +32,7 @@ INSTRUCTIONS = {
     "slots": SYSTEM,
     "evidence": EVIDENCE,
     "cite": CITE,
+    "relay": RELAY,
 }
 
 
@@ -112,9 +114,14 @@ class Journal:
             tokenize=False,
             add_generation_prompt=True,
         )
-        limit = {"write": 2400, "read": 96, "slots": 1100, "evidence": 96, "cite": 96}[
-            kind
-        ]
+        limit = {
+            "write": 2400,
+            "read": 96,
+            "slots": 1100,
+            "evidence": 96,
+            "cite": 96,
+            "relay": 600,
+        }[kind]
         if len(self.tok.encode(encoded)) + limit > 32768:
             raise ValueError("batch too long")
         start = time.perf_counter()
