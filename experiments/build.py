@@ -49,7 +49,7 @@ def build(name, model):
             )
             version = service.quarantine(failure)
         graph = service.graph()
-        states.append(dict(**graph.export(), failure=failure))
+        states.append(dict(**graph.export(), failure=failure, review=service.review()))
         print(name, version, len(graph.facts), len(graph.labels), flush=True)
     return service, states
 

@@ -135,12 +135,32 @@ class Memory:
                     f.sources = list(dict.fromkeys(prev.sources + f.sources))
                 self._save(prev)
             self._save(f)
+        seen = {source for f in facts for source in f.sources}
+        audit = getattr(self.model, "audit", [])
+        review = {
+            "candidates": allowed,
+            "ignored": audit[-1] if audit else [],
+            "unlinked": [m["id"] for m in batch if m["id"] not in seen],
+            "records": len(facts),
+        }
         self.db.execute(
             "insert into batches values (?,?,?,?,?)",
-            (version, batch[0]["seq"], batch[-1]["seq"], raw, json.dumps(allowed)),
+            (version, batch[0]["seq"], batch[-1]["seq"], raw, json.dumps(review)),
         )
         self.db.execute("update messages set batch=? where batch is null", (version,))
         return version
+
+    def review(self, version=None):
+        """Return the write audit. Unlinked messages may include intentional skips."""
+        with self.lock:
+            if version is None:
+                version = self.version
+            row = self.db.execute(
+                "select review from batches where id=?", (version,)
+            ).fetchone()
+            if row is None:
+                raise LookupError(version)
+            return json.loads(row["review"])
 
     def quarantine(self, reason):
         """Explicitly skip an invalid extraction in a benchmark. Never infer facts."""

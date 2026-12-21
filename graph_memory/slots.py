@@ -50,6 +50,15 @@ def decode(raw, mapping, records):
             continue
         if row[1:] == ["SKIP"]:
             continue
+        # Some responses include extra empty columns near the optional references.
+        # Only remove padding, never turn a literal value into an entity or a fact ID.
+        if len(row) > 8:
+            ignored.append("extra columns " + line)
+            extras = [v for v in row[6:] if v not in ("-", "")]
+            row = row[:6] + [
+                next((x for x in extras if x.isdecimal()), "-"),
+                next((x for x in extras if x.lstrip("!") in records), "-"),
+            ]
         if not 4 <= len(row) <= 8:
             ignored.append(line)
             continue
@@ -64,13 +73,23 @@ def decode(raw, mapping, records):
             ignored.append(line)
             continue
         ids = [mapping[i]["id"]]
-        for x in re.findall(r"\d+", source):
-            if (
-                x in mapping
-                and int(x) < int(i)
-                and mapping[x]["conversation"] == mapping[i]["conversation"]
-            ):
-                ids.insert(0, mapping[x]["id"])
+        # Only K-prefixed references can revise graph records. An integer can
+        # only refer to an earlier turn. Never extract digits out of dates or names.
+        if change.isdecimal() and source in ("", "-"):
+            source, change = change, "-"
+        if re.fullmatch(r"[0-9]+(?:, *[0-9]+)*", source):
+            for x in source.split(","):
+                x = x.strip()
+                if (
+                    x in mapping
+                    and int(x) < int(i)
+                    and mapping[x]["conversation"] == mapping[i]["conversation"]
+                ):
+                    ids.insert(0, mapping[x]["id"])
+                else:
+                    ignored.append("source " + x)
+        elif source not in ("-", ""):
+            ignored.append("source " + source)
         target = records.get(change.lstrip("!"))
         replace = (
             ("" if not change.startswith("!") else "!") + target if target else "-"

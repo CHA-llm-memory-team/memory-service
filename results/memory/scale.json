@@ -1,0 +1,35 @@
+[
+  {
+    "events": 200,
+    "nodes": 445,
+    "edges": 600,
+    "correct": 100,
+    "queries": 100,
+    "write_ms": 5.86,
+    "index_ms": 4.57,
+    "median_ms": 0.12,
+    "p95_ms": 0.134
+  },
+  {
+    "events": 1000,
+    "nodes": 2065,
+    "edges": 3000,
+    "correct": 100,
+    "queries": 100,
+    "write_ms": 62.21,
+    "index_ms": 16.44,
+    "median_ms": 0.175,
+    "p95_ms": 0.182
+  },
+  {
+    "events": 4000,
+    "nodes": 8140,
+    "edges": 12000,
+    "correct": 100,
+    "queries": 100,
+    "write_ms": 806.37,
+    "index_ms": 66.3,
+    "median_ms": 0.391,
+    "p95_ms": 0.443
+  }
+]

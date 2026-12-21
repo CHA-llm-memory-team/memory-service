@@ -19,7 +19,7 @@ b{font-weight:600}aside{min-width:0;max-height:max(490px,72vh);overflow:auto;pad
 h2{font-size:clamp(21px,1.6vw,27px);letter-spacing:-.025em;line-height:1.2;font-weight:600;margin:8px 0 16px}
 p{margin:10px 0 16px}.quote{padding:12px 0 14px;border-top:1px solid #c9d6d3}.quote div{margin-bottom:5px;font-weight:650;color:#106851}.quote small{margin-left:7px}
 .box{padding:14px 18px;background:#dcefe5;border-radius:10px;margin-bottom:12px}.warn{background:#f8e6d3}.answer{font-size:26px;font-weight:650;line-height:1.22}.cap{font-size:12px;font-weight:650;letter-spacing:.07em;color:#4e6a71;text-transform:uppercase;margin-bottom:5px}#query,#method{width:100%;font-size:14px;border:1px solid #adbfbd;border-radius:7px;background:white;padding:9px;margin:6px 0 10px;text-overflow:ellipsis}
-details{margin:10px 0;border-top:1px solid #c9d6d3;padding-top:10px}summary{cursor:pointer;font-weight:550}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,monospace}.small{font-size:14px;color:#395764}footer{margin-top:16px}.route{padding:8px 0;font-size:15px}.route+.route{border-top:1px solid #d5dfdd}#detail{padding:10px 0 0}.go{display:flex;gap:9px}#dismiss{text-decoration:underline;font-size:14px}.label{color:#80ead2}.one{color:#ffc585}
+details{margin:10px 0;border-top:1px solid #c9d6d3;padding-top:10px}summary{cursor:pointer;font-weight:550}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,monospace}.small{font-size:14px;color:#395764}footer{margin-top:16px}.route{width:100%;display:block;padding:9px 10px;text-align:left;border-radius:6px;font-size:15px}.route+.route{border-top:1px solid #d5dfdd}#detail{padding:10px 0 0}.go{display:flex;gap:9px}#dismiss{text-decoration:underline;font-size:14px}.label{color:#80ead2}.one{color:#ffc585}
 @media(max-width:900px){main{padding:14px 4vw}section{display:block}figure{min-height:0}aside{margin-top:18px;max-height:none}nav button{font-size:13px;padding:7px 9px}svg{max-height:53vh;min-height:auto}footer{position:sticky;bottom:0;background:#f6f7f3;padding:10px 0}.caption{display:none}figcaption{font-size:12px;gap:9px}figure .row{padding:12px 12px 0}#next,#back{padding:8px 14px}}
 @media(prefers-reduced-motion:no-preference){svg g{animation:appear .38s ease-out}@keyframes appear{from{opacity:.1}to{opacity:1}}}
 </style></head>
@@ -37,7 +37,7 @@ details{margin:10px 0;border-top:1px solid #c9d6d3;padding-top:10px}summary{curs
 const DATA=/*__RUN__*/null;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-let stage=0,all=false,question=0,method='evidence',chosen='',domain='tts';
+let routeChoice=-1,snapshot=-1,stage=0,all=false,question=0,method='evidence',chosen='',domain='tts';
 const titles={
 tts:['Саше нужна помощь со «Стефанией»','«Я помогу». О чём говорит Илья?','Через неделю задачу принимает Лена','За месяц прошло десять встреч','Как найти нужное обещание?','Ответ и его источники'],
 personal:['Тренировки по вторникам','Одно имя у разных людей','Поездка меняется, история остаётся','Четыре месяца личной переписки','К каким сообщениям вернуться?','Ответ и его источники']};
@@ -75,7 +75,7 @@ function overview(g){
  const out=Object.fromEntries(N.map((k,i)=>[k,p[i]]));coords.set(key,out);return out;
 }
 function draw(g,focus,high){
- const large=all||stage==3, names=Object.keys(g.nodes), idset=new Set(focus);
+ const large=all||stage==3, names=Object.keys(g.nodes);
  const main=focus.filter(k=>k[0]=='F').slice(0,3);
  const ends=uniq(g.edges.flatMap(([a,b])=>main.includes(a)?[b]:main.includes(b)?[a]:[])).filter(k=>k[0]!='F');
  let pick=large?names:uniq([...main,...high.filter(k=>k[0]!='F'),...ends]).slice(0,9);
@@ -90,7 +90,7 @@ function draw(g,focus,high){
  const degree={},active=new Set(high);
  let markup=g.edges.filter(([a,b])=>at[a]&&at[b]).map(([a,b,r])=>{
    degree[a]=(degree[a]||0)+1;degree[b]=(degree[b]||0)+1;
-   let hot=active.has(a)&&active.has(b);
+   let hot=active.has(a)&&active.has(b)&&stage!==3;
    const role={subject:'кто',object:'что',party:'кому',topic:'тема','object+topic':'тема'};
    const tag=!large&&pick.filter(k=>k[0]=='F').length==1&&role[r]?'<text text-anchor="middle" x="'+((at[a][0]+at[b][0])/2)+'" y="'+((at[a][1]+at[b][1])/2-8)+'" style="fill:#c4dae1;font-size:15px">'+role[r]+'</text>':'';
    return '<line x1="'+at[a][0]+'" y1="'+at[a][1]+'" x2="'+at[b][0]+'" y2="'+at[b][1]+'" stroke="'+(hot?'#80ead2':'#7491a1')+'" stroke-opacity="'+(hot?1:large?.42:.74)+'" stroke-width="'+(hot?3:large?1:1.6)+'"><title>'+esc(r)+'</title></line>'+tag
@@ -101,7 +101,7 @@ function draw(g,focus,high){
  for(const k of order){
   const [x,y]=at[k],w=Math.min(g.nodes[k].length,21)*8.8+9;
   if(!large){labeled.add(k);continue}
-  if((degree[k]||0)<4&&!active.has(k)||g.nodes[k].length>19)continue;
+  if((degree[k]||0)<4&&(!active.has(k)||stage===3)||g.nodes[k].length>19)continue;
   if(x<w/2||x>780-w/2||bounds.some(([a,b,c])=>Math.abs(x-a)<(w+c)/2&&Math.abs(y-b)<29))continue;
   bounds.push([x,y,w]);labeled.add(k)
  }
@@ -122,7 +122,7 @@ function draw(g,focus,high){
  $('legend').textContent=large?'Все узлы':'Фрагмент · '+pick.length+' из '+names.length;
 }
 function render(){
- let d=DATA[domain],v=stage<2?0:stage==2?2:d.states.length-1,g=d.states[v];
+ let d=DATA[domain],v=stage<2?0:stage==2?2:stage==3&&snapshot>=0?snapshot:d.states.length-1,g=d.states[v];
  let rows=d.rows.filter(r=>r.method==method),r=rows[question],ids=intro[domain][stage]||[],focus=[],high=[],s='';
  $('panel').hidden=false;$('detail').innerHTML='';$('panel').parentElement.scrollTop=0;
  $('nav').innerHTML=label.map((x,i)=>'<button aria-pressed="'+(i==stage)+'">'+x+'</button>').join('');
@@ -133,42 +133,65 @@ function render(){
  $('back').disabled=stage==0;$('next').textContent=['Обещание →','Через неделю →','Весь месяц →','Задать вопрос →','Показать ответ →','Сначала ↺'][stage];
  if(domain=='personal'&&stage<3)$('next').textContent='Дальше →';
  $('progress').textContent='0'+(stage+1)+' / 06';
+ if(stage==3&&v<d.states.length-1)$('title').textContent=domain==='tts'?'Как менялся граф команды':'Как менялась личная память';
  if(stage<4){
  let last=Object.values(d.messages).filter(m=>m.batch<=v+1).at(-1);
  s='<div class="cap">'+last.date.split('-').reverse().join('.')+' · '+(v+1)+' обновл.</div><h2>'+esc(body[domain][stage])+'</h2>'+ids.map(quote).join('');
+ if(stage==3){
+  const before=d.states[v-1]||{nodes:{},edges:[]};
+  const added=Object.keys(g.nodes).filter(k=>!(k in before.nodes));
+  const removed=Object.keys(before.nodes).filter(k=>!(k in g.nodes));
+  const batch=Object.values(d.messages).filter(m=>m.batch===v+1);
+  const title=domain==='tts'?'Встреча':'Разговор';
+  s='<div class="row"><label for="version" class="cap">'+title+' '+(v+1)+' из '+d.states.length+'</label><strong>'+esc(last.date.split('-').reverse().join('.'))+'</strong></div><input id="version" style="width:99%;accent-color:#066854;margin:16px 0" type="range" min="1" max="'+d.states.length+'" value="'+(v+1)+'"><h2>'+(g.failure?'Запись отклонена':('Новых вершин за этот шаг — '+added.length))+'</h2>';
+  if(g.failure)s+='<p>Есть расшифровка, но модель не вернула допустимые изменения. Граф сохранён в предыдущем состоянии.</p>';
+  else s+='<p class="small">Изменение числа связей за шаг — '+((g.edges.length>=before.edges.length)?'+':'')+(g.edges.length-before.edges.length)+'. Исключено вершин — '+removed.length+'.</p>';
+  if(v===d.states.length-1)s+='<p>'+esc(body[domain][stage])+'</p>';
+  s+='<details><summary>Реплики этого разговора</summary>'+batch.map(m=>quote(m.id)).join('')+'</details>';
+  if(g.review)s+='<details><summary>Проверка обновления</summary><p>Создано записей — '+(g.review.records||0)+'. Сообщений без связи — '+(g.review.unlinked||[]).length+'. Замечаний к формату — '+(g.review.ignored||[]).length+'.</p></details>';
+  high=added;
+ }
  if(stage<3){
  const fs=g.facts.filter(f=>f.sources.includes(ids[stage===1?1:0])&&(stage!==0||f.sources.length===1));
  focus=fs.slice(0,1).map(f=>f.id);
  if(stage==2){
-    const paired=g.facts.filter(f=>f.sources.includes(ids[1]));
+    const paired=g.facts.filter(f=>f.sources.includes(ids[1])&&f.sources.at(-1)===ids[1]);
     if(domain==='tts')focus=[...g.facts.filter(f=>f.sources.includes('T01.2')).slice(0,1),...paired.slice(0,1)].map(f=>f.id);
     else focus=uniq([...focus,...paired.map(f=>f.id)]).slice(0,2);
  }
  high=focus;
+ if(stage===1&&domain==='tts')s+='<details><summary>Как модель распределила роли</summary><p>Имя Саши попало в поле темы, а проект в поле объекта. Путь между ними сохранился. Чтобы установить адресата, нужны цитаты.</p></details>';
  s+='<p class="small">Порядок реплик восстановлен после разбора всего разговора.</p>'
  } else s+='<div class="box"><div class="cap">Вопрос к памяти</div><h2>'+esc(r.question)+'</h2></div><p>На следующем шаге можно выбрать любой из 20 вопросов и проследить, как строится ответ.</p>';
  }else{
  s='<select aria-label="Вопрос" id="query">'+rows.map((x,i)=>'<option value="'+i+'" '+(i==question?'selected':'')+'>'+esc(x.question)+'</option>').join('')+'</select><h2>'+esc(r.question)+'</h2>';
- high=r.paths[0]||[];focus=uniq([...high,...r.anchors,...r.ranked.slice(0,3)]).slice(0,6);
+ const best=r.groups?.find(group=>group.ids.some(id=>r.sources.includes(id)))?.event;
+ const top=(stage===5&&best)||r.groups?.[0]?.event||r.ranked[0];
+ const idx=routeChoice>=0?routeChoice:Math.max(0,r.paths.findIndex(path=>path.includes(top)));
+ high=r.paths[idx]||[];
+ focus=uniq([...high,...(top?[top]:[]),...r.ranked.slice(0,3)]).slice(0,7);
  if(stage==4){
- s+='<div class="cap">Точки входа</div><p>'+esc(r.anchors.map(k=>g.nodes[k]).join(' · ')||'Прямых совпадений нет')+'</p><div class="cap">Отобранные пути</div>'+r.paths.map(p=>'<div class="route">'+asRoute(g,p)+'</div>').join('')+'<p class="small">В контексте '+r.ids.length+' реплик, '+r.context.length+' символов из 640.</p>';
+ s+='<div class="cap">Точки входа</div><p>'+esc(r.anchors.map(k=>g.nodes[k]).join(' · ')||'Прямых совпадений нет')+'</p><div class="cap">Отобранные пути</div>'+r.paths.map((p,i)=>'<button type="button" class="route" data-route="'+i+'" aria-pressed="'+(i===idx)+'">'+asRoute(g,p)+'</button>').join('')+'<p class="small">В контексте '+r.ids.length+' реплик, '+r.context.length+' символов из 640.</p>';
  }else{
  s+='<div class="box '+(r.grounded?'':'warn')+'"><div class="cap">Ответ Qwen 7B</div><div class="answer">'+esc(r.answer=='?'?'Нет подтверждённого ответа':r.answer)+'</div><p class="small">'+esc(r.sources.join(' · '))+(r.grounded?'':' · строгая проверка не пройдена')+'</p></div><label class="cap" for="method">Метод отбора</label><select id="method">'+controls.map((x,i)=>'<option '+(x==method?'selected':'')+' value="'+x+'">'+names[i]+'</option>').join('')+'</select>'+r.sources.map(quote).join('');
  }
  s+='<details '+(stage==4?'open':'')+'><summary>Что получила модель</summary><pre>'+esc(r.context||'Пустой контекст')+'</pre></details>';
+ if(stage==5&&r.groups)s+='<details><summary>Как раскрываются номера блоков</summary>'+r.groups.map((group,i)=>'<p class="small">['+(i+1)+'] '+esc(group.event)+' → '+esc(group.ids.join(', '))+'</p>').join('')+'</details>';
  if(stage==5)s+='<details><summary>Исходный ответ</summary><pre>'+esc(r.raw)+'</pre></details>';
  }
  const rejected=d.states.slice(0,v+1).map((state,i)=>state.failure?i+1:null).filter(Boolean);
  if(stage>=3&&rejected.length)s+='<details><summary>Пропуски при записи ('+rejected.length+')</summary><p class="small">Граф не получил данные из пакетов '+rejected.join(', ')+'. Исходные реплики остались в журнале. На них может опираться текстовый поиск.</p></details>';
  $('panel').innerHTML=s;
- if($('query'))$('query').onchange=e=>{question=Number(e.target.value);render()};
- if($('method'))$('method').onchange=e=>{method=e.target.value;render()};
+ $('panel').querySelectorAll('[data-route]').forEach(btn=>btn.onclick=()=>{routeChoice=Number(btn.dataset.route);render()});
+ if($('version'))$('version').onchange=e=>{snapshot=Number(e.target.value)-1;render();$('version').focus({preventScroll:true})};
+ if($('query'))$('query').onchange=e=>{question=Number(e.target.value);routeChoice=-1;render()};
+ if($('method'))$('method').onchange=e=>{method=e.target.value;routeChoice=-1;render()};
  draw(g,focus,high);
 }
-function go(n){stage=(n+6)%6;method='evidence';all=false;render()}
+function go(n){routeChoice=-1;snapshot=-1;stage=(n+6)%6;method='evidence';all=false;render()}
 $('domain').onchange=e=>{domain=e.target.value;question=0;go(0)};
 $('scope').onclick=()=>{all=!all;render()};
 $('next').onclick=()=>go(stage+1);$('back').onclick=()=>go(stage-1);
-document.addEventListener('keydown',e=>{if(e.target.tagName=='SELECT')return;if(e.key=='ArrowRight')go(stage+1);if(e.key=='ArrowLeft'&&stage)go(stage-1);if(e.key=='Escape')render()});
+document.addEventListener('keydown',e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;if(e.key=='ArrowRight')go(stage+1);if(e.key=='ArrowLeft'&&stage)go(stage-1);if(e.key=='Escape')render()});
 render();
 </script></body></html>

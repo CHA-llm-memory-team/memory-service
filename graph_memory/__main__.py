@@ -24,6 +24,8 @@ def dispatch(memory, command):
     if action == "ask":
         params.setdefault("method", "evidence")
         return memory.ask(**params)
+    if action == "review":
+        return memory.review(**params)
     if action == "graph":
         return memory.graph(**params).export()
     if action == "search":

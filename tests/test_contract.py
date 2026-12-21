@@ -64,7 +64,14 @@ class ContractTest(unittest.TestCase):
             {},
         )
         self.assertEqual([r[0] for r in json.loads(result)], [["e"], ["h"]])
-        self.assertEqual(len(issues), 2)
+        self.assertIn("replacement K88", issues)
+        self.assertIn("source 1", issues)
+
+    def test_date_never_creates_source_links(self):
+        rows = {str(i): event("m" + str(i)) for i in range(1, 8)}
+        raw = "6|Я|пишу|письмо|-|-|2026-03-05 (N02)|-\n7|Я|пишу|роман|-|-|-|2"
+        result, _ = decode(raw, rows, {})
+        self.assertEqual([x[0] for x in json.loads(result)], [["m6"], ["m2", "m7"]])
 
     def test_empty_invalid_is_not_an_empty_flush(self):
         for text in ("", "garbage", "9|Я|иду|в лес"):
@@ -89,6 +96,17 @@ class ContractTest(unittest.TestCase):
         g = self.m.graph()
         self.assertEqual(retrieve(g, "Калининград", "graph")["ids"], [])
         self.assertEqual(retrieve(g, "Калининград", "fusion")["ids"], ["1"])
+
+    def test_review_persists_unlinked_rows(self):
+        self.model.queue = ["1|Ира|идёт|парк\n2|SKIP\nневерная строка"]
+        self.m.append(**event(10))
+        self.m.append(**event(11))
+        with self.assertRaises(LookupError):
+            self.m.review(1)
+        self.m.flush()
+        self.assertEqual(self.m.review()["unlinked"], ["11"])
+        self.assertEqual(self.m.review()["ignored"], ["неверная строка"])
+        self.assertEqual(dispatch(self.m, {"op": "review"})["records"], 1)
 
     def test_schedule(self):
         self.model.queue = ["1|Я|иду|парк"]
