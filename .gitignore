@@ -9,3 +9,6 @@ eval/annotations/adjudicated.json
 eval/annotations/*.draft.json
 eval/annotations/*.backup.json
 eval/annotations/review.txt
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.jsonl*
