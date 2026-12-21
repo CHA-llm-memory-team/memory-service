@@ -12,3 +12,4 @@ eval/annotations/review.txt
 *.sqlite3
 *.sqlite3-*
 *.sqlite3.jsonl*
+.venv-mlx/
