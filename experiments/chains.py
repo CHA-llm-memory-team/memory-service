@@ -19,7 +19,7 @@ from .relay_data import DEPTHS, SHAPES, manual, transcripts, world
 
 DIR = OUT / "chains"
 # First commit containing the search code, inserted after freezing it.
-FREEZE = None
+FREEZE = "c990589a97322d60d733d7fb95b60550f395d32c"
 READERS = ("bm25", "order", "extracted")
 WIDTH = 8
 
