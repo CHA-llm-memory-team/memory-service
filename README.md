@@ -4,7 +4,7 @@
 
 Сервис связывает реплики через вершины событий. По вопросу он находит точки входа, рассматривает несколько путей и отдаёт модели ограниченный контекст. В ответе можно проверить каждую ссылку.
 
-[Офлайн-демо](results/memory/demo.html) · [Отчёт](results/report.pdf) · [Сравнение методов](results/memory/comparison.md) · [Архитектура и сложность](adr/006-event-memory.md) · [Протокол](experiments/PROTOCOL.md)
+[Презентация и материалы защиты](defense/README.md) · [Офлайн-демо](results/memory/demo.html) · [Отчёт](results/report.pdf) · [Сравнение методов](results/memory/comparison.md) · [Архитектура и сложность](adr/006-event-memory.md) · [Протокол](experiments/PROTOCOL.md)
 
 ## Как посмотреть за две минуты
 
