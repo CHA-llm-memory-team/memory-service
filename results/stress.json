@@ -1,0 +1,660 @@
+{
+  "protocol": "local-v1",
+  "client": "rules-v1",
+  "python": "3.13.7",
+  "encoding": "o200k_base",
+  "split": "stress",
+  "version": "stress-v1",
+  "cases_digest": "413e8bd1000c3f101ed9e78f6823bb703342c9b288ffc60d6ffb7d2f784561f1",
+  "model": null,
+  "temperature": null,
+  "prompt": null,
+  "seed": null,
+  "repeat": 3,
+  "systems": [
+    "history",
+    "service",
+    "mem0"
+  ],
+  "code": {
+    "service.py": "85718e961e66e20e9c4cbfa20c6a46de0eaa6280863efdb530b1189a70bb729f",
+    "language.py": "156b9acc08552c17f90388b4d3f8c875ccfac449ed096220ebef36aab601be3b",
+    "run.py": "06d8f12999763cf363c497e9cc8f3bf198b5c4a642af3a6844ecfa438cdac6ec",
+    "stress.py": "7932b6c94daf750ec666bc1d502482fbb1d7e9b6c03039a5c85c4fc155452481",
+    "qwen.py": "48398b4afefb162e73ba61358783082b8d83371625a1b2a90c3725800cec2c0c",
+    "adapters.py": "bad9a7083c99f169e2efb1a5e0553a39401cd30ae34ebbf5eecad277f275b487"
+  },
+  "runtime_s": 4.528,
+  "results": {
+    "history": [
+      {
+        "questions": 36,
+        "stories": 12,
+        "exact": 12,
+        "status_match": 12,
+        "statuses": {
+          "unknown": 24,
+          "ok": 12
+        },
+        "strict_episodes": 4,
+        "trace_ms": {
+          "mean": 9.2289,
+          "p50": 5.842,
+          "p95": 16.982
+        },
+        "read_ms": {
+          "mean": 6.0601,
+          "p50": 3.802,
+          "p95": 13.331
+        },
+        "write_ms": {
+          "mean": 0.0043,
+          "p50": 0.004,
+          "p95": 0.005
+        },
+        "writes": 984,
+        "fact_rows": null,
+        "peak_rows": null,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 29.3333,
+          "p50": 2,
+          "p95": 84
+        },
+        "tokens": {
+          "mean": 1179.1667,
+          "p50": 1020,
+          "p95": 2040
+        },
+        "hits": 36,
+        "extra_sources": [
+          36,
+          36
+        ],
+        "truncated": 36,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "appended": 984
+        },
+        "runtime_s": 0.352
+      },
+      {
+        "questions": 36,
+        "stories": 12,
+        "exact": 12,
+        "status_match": 12,
+        "statuses": {
+          "unknown": 24,
+          "ok": 12
+        },
+        "strict_episodes": 4,
+        "trace_ms": {
+          "mean": 8.2979,
+          "p50": 5.601,
+          "p95": 16.061
+        },
+        "read_ms": {
+          "mean": 5.8002,
+          "p50": 3.677,
+          "p95": 12.531
+        },
+        "write_ms": {
+          "mean": 0.0043,
+          "p50": 0.004,
+          "p95": 0.005
+        },
+        "writes": 984,
+        "fact_rows": null,
+        "peak_rows": null,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 29.3333,
+          "p50": 2,
+          "p95": 84
+        },
+        "tokens": {
+          "mean": 1179.1667,
+          "p50": 1020,
+          "p95": 2040
+        },
+        "hits": 36,
+        "extra_sources": [
+          36,
+          36
+        ],
+        "truncated": 36,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "appended": 984
+        },
+        "runtime_s": 0.319
+      },
+      {
+        "questions": 36,
+        "stories": 12,
+        "exact": 12,
+        "status_match": 12,
+        "statuses": {
+          "unknown": 24,
+          "ok": 12
+        },
+        "strict_episodes": 4,
+        "trace_ms": {
+          "mean": 8.2613,
+          "p50": 5.582,
+          "p95": 15.907
+        },
+        "read_ms": {
+          "mean": 5.7948,
+          "p50": 3.694,
+          "p95": 12.534
+        },
+        "write_ms": {
+          "mean": 0.0042,
+          "p50": 0.004,
+          "p95": 0.005
+        },
+        "writes": 984,
+        "fact_rows": null,
+        "peak_rows": null,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 29.3333,
+          "p50": 2,
+          "p95": 84
+        },
+        "tokens": {
+          "mean": 1179.1667,
+          "p50": 1020,
+          "p95": 2040
+        },
+        "hits": 36,
+        "extra_sources": [
+          36,
+          36
+        ],
+        "truncated": 36,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "appended": 984
+        },
+        "runtime_s": 0.317
+      }
+    ],
+    "service": [
+      {
+        "questions": 36,
+        "stories": 12,
+        "exact": 36,
+        "status_match": 36,
+        "statuses": {
+          "ok": 36
+        },
+        "strict_episodes": 12,
+        "trace_ms": {
+          "mean": 3.9366,
+          "p50": 0.223,
+          "p95": 11.694
+        },
+        "read_ms": {
+          "mean": 0.1826,
+          "p50": 0.169,
+          "p95": 0.226
+        },
+        "write_ms": {
+          "mean": 0.1263,
+          "p50": 0.124,
+          "p95": 0.146
+        },
+        "writes": 984,
+        "fact_rows": {
+          "mean": 81.0,
+          "p50": 81,
+          "p95": 81
+        },
+        "peak_rows": 81,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 29.3333,
+          "p50": 2,
+          "p95": 84
+        },
+        "tokens": {
+          "mean": 26.5,
+          "p50": 25,
+          "p95": 30
+        },
+        "hits": 36,
+        "extra_sources": [
+          0,
+          36
+        ],
+        "truncated": 0,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "created": 12,
+          "stored": 972
+        },
+        "runtime_s": 0.149
+      },
+      {
+        "questions": 36,
+        "stories": 12,
+        "exact": 36,
+        "status_match": 36,
+        "statuses": {
+          "ok": 36
+        },
+        "strict_episodes": 12,
+        "trace_ms": {
+          "mean": 3.952,
+          "p50": 0.221,
+          "p95": 11.615
+        },
+        "read_ms": {
+          "mean": 0.1821,
+          "p50": 0.168,
+          "p95": 0.234
+        },
+        "write_ms": {
+          "mean": 0.1268,
+          "p50": 0.125,
+          "p95": 0.146
+        },
+        "writes": 984,
+        "fact_rows": {
+          "mean": 81.0,
+          "p50": 81,
+          "p95": 81
+        },
+        "peak_rows": 81,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 29.3333,
+          "p50": 2,
+          "p95": 84
+        },
+        "tokens": {
+          "mean": 26.5,
+          "p50": 25,
+          "p95": 30
+        },
+        "hits": 36,
+        "extra_sources": [
+          0,
+          36
+        ],
+        "truncated": 0,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "created": 12,
+          "stored": 972
+        },
+        "runtime_s": 0.149
+      },
+      {
+        "questions": 36,
+        "stories": 12,
+        "exact": 36,
+        "status_match": 36,
+        "statuses": {
+          "ok": 36
+        },
+        "strict_episodes": 12,
+        "trace_ms": {
+          "mean": 3.9227,
+          "p50": 0.227,
+          "p95": 11.499
+        },
+        "read_ms": {
+          "mean": 0.1834,
+          "p50": 0.171,
+          "p95": 0.234
+        },
+        "write_ms": {
+          "mean": 0.1258,
+          "p50": 0.124,
+          "p95": 0.145
+        },
+        "writes": 984,
+        "fact_rows": {
+          "mean": 81.0,
+          "p50": 81,
+          "p95": 81
+        },
+        "peak_rows": 81,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 29.3333,
+          "p50": 2,
+          "p95": 84
+        },
+        "tokens": {
+          "mean": 26.5,
+          "p50": 25,
+          "p95": 30
+        },
+        "hits": 36,
+        "extra_sources": [
+          0,
+          36
+        ],
+        "truncated": 0,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "created": 12,
+          "stored": 972
+        },
+        "runtime_s": 0.149
+      }
+    ],
+    "mem0": [
+      {
+        "questions": 36,
+        "stories": 12,
+        "exact": 36,
+        "status_match": 36,
+        "statuses": {
+          "ok": 36
+        },
+        "strict_episodes": 12,
+        "trace_ms": {
+          "mean": 16.6107,
+          "p50": 11.467,
+          "p95": 29.553
+        },
+        "read_ms": {
+          "mean": 7.0579,
+          "p50": 7.321,
+          "p95": 8.687
+        },
+        "write_ms": {
+          "mean": 0.2616,
+          "p50": 0.251,
+          "p95": 0.314
+        },
+        "writes": 984,
+        "fact_rows": null,
+        "peak_rows": null,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 29.3333,
+          "p50": 2,
+          "p95": 84
+        },
+        "tokens": {
+          "mean": 1044.1667,
+          "p50": 987,
+          "p95": 1670
+        },
+        "hits": 36,
+        "extra_sources": [
+          36,
+          36
+        ],
+        "truncated": 36,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "ready": 12,
+          "indexed": 972
+        },
+        "runtime_s": 1.688
+      },
+      {
+        "questions": 36,
+        "stories": 12,
+        "exact": 36,
+        "status_match": 36,
+        "statuses": {
+          "ok": 36
+        },
+        "strict_episodes": 12,
+        "trace_ms": {
+          "mean": 18.0722,
+          "p50": 11.451,
+          "p95": 32.701
+        },
+        "read_ms": {
+          "mean": 8.4493,
+          "p50": 7.324,
+          "p95": 8.757
+        },
+        "write_ms": {
+          "mean": 0.2633,
+          "p50": 0.253,
+          "p95": 0.333
+        },
+        "writes": 984,
+        "fact_rows": null,
+        "peak_rows": null,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 29.3333,
+          "p50": 2,
+          "p95": 84
+        },
+        "tokens": {
+          "mean": 1044.1667,
+          "p50": 987,
+          "p95": 1670
+        },
+        "hits": 36,
+        "extra_sources": [
+          36,
+          36
+        ],
+        "truncated": 36,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "ready": 12,
+          "indexed": 972
+        },
+        "runtime_s": 0.718
+      },
+      {
+        "questions": 36,
+        "stories": 12,
+        "exact": 36,
+        "status_match": 36,
+        "statuses": {
+          "ok": 36
+        },
+        "strict_episodes": 12,
+        "trace_ms": {
+          "mean": 16.6363,
+          "p50": 11.526,
+          "p95": 29.511
+        },
+        "read_ms": {
+          "mean": 7.1009,
+          "p50": 7.393,
+          "p95": 8.67
+        },
+        "write_ms": {
+          "mean": 0.2606,
+          "p50": 0.252,
+          "p95": 0.324
+        },
+        "writes": 984,
+        "fact_rows": null,
+        "peak_rows": null,
+        "retries": 0,
+        "tool_errors": 0,
+        "steps": {
+          "mean": 29.3333,
+          "p50": 2,
+          "p95": 84
+        },
+        "tokens": {
+          "mean": 1044.1667,
+          "p50": 987,
+          "p95": 1670
+        },
+        "hits": 36,
+        "extra_sources": [
+          36,
+          36
+        ],
+        "truncated": 36,
+        "literal_context_hits": [
+          0,
+          0
+        ],
+        "alerted": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarm": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "over_budget": 0,
+        "api_usd": 0,
+        "ttft_ms": null,
+        "effects": {
+          "ready": 12,
+          "indexed": 972
+        },
+        "runtime_s": 0.667
+      }
+    ]
+  }
+}

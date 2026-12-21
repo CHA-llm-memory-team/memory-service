@@ -1,0 +1,80 @@
+[
+  {
+    "seed": 181,
+    "nodes": 1280,
+    "messages": 512,
+    "per_group": 32,
+    "scores": {
+      "direct": {
+        "lexical": 32,
+        "expanded": 32,
+        "feedback": 32,
+        "linked": 32
+      },
+      "explicit": {
+        "lexical": 32,
+        "expanded": 32,
+        "feedback": 32,
+        "linked": 32
+      },
+      "hidden": {
+        "lexical": 0,
+        "expanded": 0,
+        "feedback": 32,
+        "linked": 32
+      }
+    }
+  },
+  {
+    "seed": 359,
+    "nodes": 1280,
+    "messages": 512,
+    "per_group": 32,
+    "scores": {
+      "direct": {
+        "lexical": 32,
+        "expanded": 32,
+        "feedback": 32,
+        "linked": 32
+      },
+      "explicit": {
+        "lexical": 32,
+        "expanded": 32,
+        "feedback": 32,
+        "linked": 32
+      },
+      "hidden": {
+        "lexical": 1,
+        "expanded": 1,
+        "feedback": 32,
+        "linked": 32
+      }
+    }
+  },
+  {
+    "seed": 947,
+    "nodes": 1280,
+    "messages": 512,
+    "per_group": 32,
+    "scores": {
+      "direct": {
+        "lexical": 32,
+        "expanded": 32,
+        "feedback": 32,
+        "linked": 32
+      },
+      "explicit": {
+        "lexical": 32,
+        "expanded": 32,
+        "feedback": 32,
+        "linked": 32
+      },
+      "hidden": {
+        "lexical": 0,
+        "expanded": 0,
+        "feedback": 32,
+        "linked": 32
+      }
+    }
+  }
+]

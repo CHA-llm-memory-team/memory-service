@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Память агента · Граф знаний</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#12283c;background:#f4f7f6;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1180px;padding:27px 30px;margin:auto}h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.8px}h2{font-size:22px;letter-spacing:-.5px}header,.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}small,footer{font-size:14px;color:#516477}button,select{font:inherit;color:inherit;background:white;cursor:pointer;border:1px solid #bdcecf;padding:8px 14px;border-radius:6px}button:hover,select:hover{border-color:#008067}button[aria-pressed=true]{color:white;background:#00755e;border-color:#00755e}button:focus-visible,select:focus-visible{outline:3px solid #f2903b;outline-offset:3px}
+#times{display:flex;gap:6px;margin:20px 0 15px}#times button{text-align:left;flex:1;padding:10px 15px;font-size:15px}#times b{display:block;font-variant-numeric:tabular-nums;font-size:19px}
+#canvas{background:#102539;color:white;padding:23px 26px 18px;border-radius:12px}
+#canvas small{color:#c6d6df}.network{height:245px;position:relative;margin:15px 0 6px}
+#lines{position:absolute;height:100%;width:100%}.node{position:absolute;width:21%;height:34%;padding:0 2px;background:#1f3a4e;color:#edf6fb;border:2px solid #496377;font-size:20px;font-weight:650;line-height:1.28}
+.node span{font-size:14px;display:block;font-weight:400}.node.lit{background:#e5fff5;color:#103646;border-color:#5ce8bc}.node.start{background:#61e5b9;color:#092b35;border-color:#61e5b9}.node:hover{border-color:white}
+#canvas button:not(.node){color:white;border-color:#7b96a7;background:transparent}#canvas button[aria-pressed=true]:not(.node){color:#65e8c1;border-color:#65e8c1}
+#event{font-size:16px;color:#d9e7ea;margin-top:8px}.query{margin-top:15px;background:white;padding:22px 26px;border:1px solid #d6e0e0;border-radius:10px}.answer{color:#00765c;font-size:27px;font-weight:650;margin:10px 0 5px}#proof{line-height:1.7;color:#334c60}#proof b{color:#00765c}#goals{display:flex;gap:6px;flex-wrap:wrap}#goals button{font-size:15px}.secondary{margin-top:26px;padding-top:22px;border-top:1px solid #c7d7d5}.secondary p{margin:8px 0}#questions{width:100%;margin:7px 0}#trial{background:#e3efec;padding:16px;margin-top:8px;border-radius:6px}footer{margin-top:22px}
+@media(max-width:710px){main{padding:18px 12px}.node{font-size:14px;width:25%}.node span{font-size:11px}#canvas,.query{padding:14px}.network{height:195px}#times{display:grid;grid-template-columns:1fr 1fr}#times button{font-size:13px;padding:6px 9px}#goals button{font-size:14px;padding:7px 10px}#event{font-size:14px}.bar h2{font-size:18px}#questions{font-size:14px}#proof{font-size:14px}}
+</style>
+<main>
+<header><h1>Граф знаний как память агента</h1><small>Проект 15 · Инженерия LLM-систем</small></header>
+<nav id="times" aria-label="Время снимка"></nav>
+<section id="canvas">
+<div class="bar"><h2>Выберите точку входа</h2><button id="both">Atlas и Nova вместе</button></div>
+<div class="network"><svg id="lines" aria-hidden="true"></svg></div>
+<small>Стрелка ведёт от проекта к очереди, затем к брокеру. Искать можно и в обратную сторону.</small>
+<div id="event"></div>
+</section>
+<section class="query" aria-live="polite">
+<div class="bar"><h2 id="question"></h2><div id="goals"></div></div><div class="answer" id="answer"></div><div id="proof"></div></section>
+<section class="secondary"><h2>Где ошиблась Qwen?</h2>
+<p id="summary"></p><label for="questions">Сохранённые ответы модели на 24 вопроса</label>
+<select id="questions"></select><div id="trial"></div></section>
+<footer>Офлайн-демо. Все пути и значения рассчитаны сервисом на четырёх срезах одной учебной системы. Кнопки переключают сохранённые результаты. Запросы к модели не отправляются.</footer>
+</main>
+<script>
+const {frames,results}=/*DATA*/;
+const $=s=>document.querySelector(s),el=(tag,container,txt)=>{const a=document.createElement(tag);a.textContent=txt;container.append(a);return a};
+const names=['Atlas','Nova','Pulse','Orbit','Kafka','RabbitMQ'],both='Atlas и Nova';
+const timeline=['Общая очередь','Отказ от 220','Новый лимит 180','Переезд Nova'];
+const events=['Оба проекта пишут в Pulse. У Orbit пока нет отправителей.','Лимит Pulse не стали поднимать до 220. Значение 150 подтверждает прежняя запись e5.','Команда утвердила 180 задач для Pulse. Одна запись e8 изменила ответы для двух проектов.','Nova теперь пишет в Orbit. Запись e9 заменила связь e2. У Atlas очередь осталась прежней.'];
+let when=6,origin='Kafka',goal='проект';
+const controls={},positions={},mobile=matchMedia('(max-width:710px)');
+timeline.forEach((text,i)=>{let b=el('button',$('#times'),'');el('b',b,'10:0'+(6+i));b.append(text);b.onclick=()=>{when=i+6;render()}});
+function focusOn(name){origin=name;goal=name===both?'очередь':names.indexOf(name)<2?'лимит':'проект';render()}
+$('#both').onclick=()=>focusOn(both);
+names.forEach((n,i)=>{let b=el('button',$('.network'),n);b.className='node';b.onclick=()=>focusOn(n);controls[n]=b});
+const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
+const line=(x,y,x2,y2,on)=>{
+ const svg=$('#lines'),path=document.createElementNS(svg.namespaceURI,'path'),color=on?'#63efc4':'#6f8d9f',d=Math.atan2(y2-y,x2-x);
+ let p='M'+x+' '+y+' L'+x2+' '+y2;
+ for(let a of [-.47,.47])p+=' M'+x2+' '+y2+' l'+(-10*Math.cos(d+a))+' '+(-10*Math.sin(d+a));
+ path.setAttribute('d',p);path.setAttribute('stroke',color);path.setAttribute('stroke-width',on?3.5:2);path.setAttribute('fill','none');svg.append(path)
+};
+function render(){
+ const {data,edges}=frames[when], items=data[origin][goal], starts=origin===both?names.slice(0,2):[origin];
+ const proofs=items.flatMap(item=>item.paths),ids=new Set(proofs.flatMap(p=>p.edges.flatMap(e=>e.sources)));
+ const active=edges.filter(e=>ids.has(e.sources[0])), lit=new Set(active.flatMap(e=>[e.subject,e.object]));
+ [...$('#times').children].forEach((b,i)=>press(b,when===i+6));press($('#both'),origin===both);
+ $('#event').textContent=events[when-6];$('#lines').replaceChildren();
+ const width=$('#lines').clientWidth,height=$('#lines').clientHeight,w=mobile.matches?25:21;
+ names.forEach((n,i)=>{let b=controls[n],x=Math.floor(i/2)*(100-w)/2,y=8+50*(i%2);
+  b.style.left=x+'%';b.style.top=y+'%';positions[n]=[width*x/100,height*(y+17)/100];
+  b.className='node'+(starts.includes(n)?' start':lit.has(n)?' lit':'');press(b,starts.includes(n));
+  b.textContent=n;el('span',b,i<2?'проект':i<4?'очередь · '+data[n]['лимит'][0].value:'брокер')
+ });
+ for(const e of edges){let [x,y]=positions[e.subject],[x2,y2]=positions[e.object];line(x+width*w/100,y,x2-3,y2,active.includes(e))}
+ const questions=origin===both?{'очередь':'Какая очередь общая у Atlas и Nova?','брокер':'Какой брокер общий у Atlas и Nova?'}:
+ names.indexOf(origin)<2?{'лимит':'Какой лимит у '+origin+'?','очередь':'Куда пишет '+origin+'?','брокер':'Какой брокер у '+origin+'?'}:
+ names.indexOf(origin)<4?{'проект':'Кто пишет в '+origin+'?','лимит':'Какой лимит у '+origin+'?','брокер':'Где работает '+origin+'?'}:
+ {'проект':'Какие проекты зависят от '+origin+'?','очередь':'Какая очередь работает на '+origin+'?'};
+ $('#goals').replaceChildren();for(const key in questions){let b=el('button',$('#goals'),key);press(b,key===goal);b.onclick=()=>{goal=key;render()}}
+ $('#question').textContent=questions[goal];
+ $('#answer').textContent=items.length?items.map(r=>r.value).join(' и ')+(goal==='лимит'?' задач':''):origin===both?'Общего узла нет':'Нет отправителей';
+ $('#proof').replaceChildren();
+ for(const path of proofs){let box=el('div',$('#proof'),'');let here=path.entry;el('b',box,here);
+  for(const e of path.edges){const forward=here===e.subject;here=forward?e.object??e.value:e.subject;
+    box.append(' '+(forward?'→':'←')+' '+e.relation+' ('+e.sources.join(', ')+') '+(forward?'→':'←')+' ');el('b',box,String(here))}}
+ if(!items.length)$('#proof').textContent=origin===both?'Пути проектов ведут к разным узлам.':'На выбранный момент к узлу нет пути от проекта.'
+}
+$('#summary').textContent='Верных ответов из 24 при разной глубине поиска — '+results.summary.exact.join(', ')+'. В каждом сравнении менялось только число разрешённых переходов от нуля до двух.';
+results.rows.forEach((r,i)=>{let opt=el('option',$('#questions'),(r.depths[2].ok?'✓ ':'× ')+'10:0'+r.minute+'   '+r.text);opt.value=i});
+function trial(){const r=results.rows[$('#questions').value],display=s=>s==='?'?'нужно уточнение':s==='-'?'нет данных':s.replaceAll(',',', ');
+ $('#trial').textContent=(r.model?'Qwen выбрала «'+r.model.raw.trim()+'». Ожидался тип «'+r.target+'». ':'В вопросе нет имени. Модель не вызывалась. ')+'При двух переходах получили «'+display(r.depths[2].answer)+'». Эталон — «'+display(r.expected)+'».';
+}
+$('#questions').onchange=trial;$('#questions').value=results.rows.findIndex(r=>r.text==='Куда теперь пишет Nova?');trial();
+window.addEventListener('resize',render);render();
+</script></html>

@@ -1,0 +1,2573 @@
+{
+  "summary": {
+    "count": 24,
+    "calls": 23,
+    "chosen": 17,
+    "exact": [
+      5,
+      13,
+      18
+    ],
+    "given_goal": 24
+  },
+  "rows": [
+    {
+      "minute": 6,
+      "text": "Какая очередь у Atlas?",
+      "target": "очередь",
+      "expected": "Pulse",
+      "model": {
+        "question": "Какая очередь у Atlas?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "очередь",
+        "input_tokens": 110
+      },
+      "chosen": "очередь",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "Pulse",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    }
+                  ],
+                  "entry": "Atlas"
+                }
+              ],
+              "value": "Pulse"
+            }
+          ]
+        },
+        {
+          "answer": "Pulse",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    }
+                  ],
+                  "entry": "Atlas"
+                }
+              ],
+              "value": "Pulse"
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "Pulse",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Pulse",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e1"
+                    ],
+                    "subject": "Atlas"
+                  }
+                ],
+                "entry": "Atlas"
+              }
+            ],
+            "value": "Pulse"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 6,
+      "text": "Куда пишет Nova?",
+      "target": "очередь",
+      "expected": "Pulse",
+      "model": {
+        "question": "Куда пишет Nova?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "проект",
+        "input_tokens": 112
+      },
+      "chosen": "проект",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        }
+      ],
+      "given_goal": {
+        "answer": "Pulse",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Pulse",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e2"
+                    ],
+                    "subject": "Nova"
+                  }
+                ],
+                "entry": "Nova"
+              }
+            ],
+            "value": "Pulse"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 6,
+      "text": "Какой брокер у Pulse?",
+      "target": "брокер",
+      "expected": "Kafka",
+      "model": {
+        "question": "Какой брокер у Pulse?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "brokerage",
+        "input_tokens": 112
+      },
+      "chosen": null,
+      "depths": [
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": false,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        },
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": false,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        },
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": false,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "Kafka",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Kafka",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Kafka",
+                    "relation": "работает на",
+                    "sources": [
+                      "e3"
+                    ],
+                    "subject": "Pulse"
+                  }
+                ],
+                "entry": "Pulse"
+              }
+            ],
+            "value": "Kafka"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 6,
+      "text": "Какой лимит у Pulse?",
+      "target": "лимит",
+      "expected": "150",
+      "model": {
+        "question": "Какой лимит у Pulse?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "лимит",
+        "input_tokens": 112
+      },
+      "chosen": "лимит",
+      "depths": [
+        {
+          "answer": "150",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e5"
+                      ],
+                      "subject": "Pulse",
+                      "value": 150
+                    }
+                  ],
+                  "entry": "Pulse"
+                }
+              ],
+              "value": 150
+            }
+          ]
+        },
+        {
+          "answer": "150",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e5"
+                      ],
+                      "subject": "Pulse",
+                      "value": 150
+                    }
+                  ],
+                  "entry": "Pulse"
+                }
+              ],
+              "value": 150
+            }
+          ]
+        },
+        {
+          "answer": "150",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e5"
+                      ],
+                      "subject": "Pulse",
+                      "value": 150
+                    }
+                  ],
+                  "entry": "Pulse"
+                }
+              ],
+              "value": 150
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "150",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Pulse",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "relation": "лимит",
+                    "sources": [
+                      "e5"
+                    ],
+                    "subject": "Pulse",
+                    "value": 150
+                  }
+                ],
+                "entry": "Pulse"
+              }
+            ],
+            "value": 150
+          }
+        ]
+      }
+    },
+    {
+      "minute": 6,
+      "text": "Какой лимит у Orbit?",
+      "target": "лимит",
+      "expected": "300",
+      "model": {
+        "question": "Какой лимит у Orbit?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "лимит",
+        "input_tokens": 112
+      },
+      "chosen": "лимит",
+      "depths": [
+        {
+          "answer": "300",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Orbit",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e6"
+                      ],
+                      "subject": "Orbit",
+                      "value": 300
+                    }
+                  ],
+                  "entry": "Orbit"
+                }
+              ],
+              "value": 300
+            }
+          ]
+        },
+        {
+          "answer": "300",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Orbit",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e6"
+                      ],
+                      "subject": "Orbit",
+                      "value": 300
+                    }
+                  ],
+                  "entry": "Orbit"
+                }
+              ],
+              "value": 300
+            }
+          ]
+        },
+        {
+          "answer": "300",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Orbit",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e6"
+                      ],
+                      "subject": "Orbit",
+                      "value": 300
+                    }
+                  ],
+                  "entry": "Orbit"
+                }
+              ],
+              "value": 300
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "300",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Orbit",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "relation": "лимит",
+                    "sources": [
+                      "e6"
+                    ],
+                    "subject": "Orbit",
+                    "value": 300
+                  }
+                ],
+                "entry": "Orbit"
+              }
+            ],
+            "value": 300
+          }
+        ]
+      }
+    },
+    {
+      "minute": 6,
+      "text": "Какие проекты пишут в Pulse?",
+      "target": "проект",
+      "expected": "Atlas,Nova",
+      "model": {
+        "question": "Какие проекты пишут в Pulse?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "проект",
+        "input_tokens": 114
+      },
+      "chosen": "проект",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "Atlas,Nova",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Atlas",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    }
+                  ],
+                  "entry": "Pulse"
+                }
+              ],
+              "value": "Atlas"
+            },
+            {
+              "node": "Nova",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e2"
+                      ],
+                      "subject": "Nova"
+                    }
+                  ],
+                  "entry": "Pulse"
+                }
+              ],
+              "value": "Nova"
+            }
+          ]
+        },
+        {
+          "answer": "Atlas,Nova",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Atlas",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    }
+                  ],
+                  "entry": "Pulse"
+                }
+              ],
+              "value": "Atlas"
+            },
+            {
+              "node": "Nova",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e2"
+                      ],
+                      "subject": "Nova"
+                    }
+                  ],
+                  "entry": "Pulse"
+                }
+              ],
+              "value": "Nova"
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "Atlas,Nova",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Atlas",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e1"
+                    ],
+                    "subject": "Atlas"
+                  }
+                ],
+                "entry": "Pulse"
+              }
+            ],
+            "value": "Atlas"
+          },
+          {
+            "node": "Nova",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e2"
+                    ],
+                    "subject": "Nova"
+                  }
+                ],
+                "entry": "Pulse"
+              }
+            ],
+            "value": "Nova"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 6,
+      "text": "Какие проекты зависят от Kafka?",
+      "target": "проект",
+      "expected": "Atlas,Nova",
+      "model": {
+        "question": "Какие проекты зависят от Kafka?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "проект",
+        "input_tokens": 113
+      },
+      "chosen": "проект",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "Atlas,Nova",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Atlas",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Kafka",
+                      "relation": "работает на",
+                      "sources": [
+                        "e3"
+                      ],
+                      "subject": "Pulse"
+                    },
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    }
+                  ],
+                  "entry": "Kafka"
+                }
+              ],
+              "value": "Atlas"
+            },
+            {
+              "node": "Nova",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Kafka",
+                      "relation": "работает на",
+                      "sources": [
+                        "e3"
+                      ],
+                      "subject": "Pulse"
+                    },
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e2"
+                      ],
+                      "subject": "Nova"
+                    }
+                  ],
+                  "entry": "Kafka"
+                }
+              ],
+              "value": "Nova"
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "Atlas,Nova",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Atlas",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Kafka",
+                    "relation": "работает на",
+                    "sources": [
+                      "e3"
+                    ],
+                    "subject": "Pulse"
+                  },
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e1"
+                    ],
+                    "subject": "Atlas"
+                  }
+                ],
+                "entry": "Kafka"
+              }
+            ],
+            "value": "Atlas"
+          },
+          {
+            "node": "Nova",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Kafka",
+                    "relation": "работает на",
+                    "sources": [
+                      "e3"
+                    ],
+                    "subject": "Pulse"
+                  },
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e2"
+                    ],
+                    "subject": "Nova"
+                  }
+                ],
+                "entry": "Kafka"
+              }
+            ],
+            "value": "Nova"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 6,
+      "text": "На каком брокере работает Atlas?",
+      "target": "брокер",
+      "expected": "Kafka",
+      "model": {
+        "question": "На каком брокере работает Atlas?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "брокер",
+        "input_tokens": 113
+      },
+      "chosen": "брокер",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "Kafka",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Kafka",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    },
+                    {
+                      "object": "Kafka",
+                      "relation": "работает на",
+                      "sources": [
+                        "e3"
+                      ],
+                      "subject": "Pulse"
+                    }
+                  ],
+                  "entry": "Atlas"
+                }
+              ],
+              "value": "Kafka"
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "Kafka",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Kafka",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e1"
+                    ],
+                    "subject": "Atlas"
+                  },
+                  {
+                    "object": "Kafka",
+                    "relation": "работает на",
+                    "sources": [
+                      "e3"
+                    ],
+                    "subject": "Pulse"
+                  }
+                ],
+                "entry": "Atlas"
+              }
+            ],
+            "value": "Kafka"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 6,
+      "text": "Какая очередь общая у Atlas и Nova?",
+      "target": "очередь",
+      "expected": "Pulse",
+      "model": {
+        "question": "Какая очередь общая у Atlas и Nova?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "очередь",
+        "input_tokens": 114
+      },
+      "chosen": "очередь",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "Pulse",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    }
+                  ],
+                  "entry": "Atlas"
+                },
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e2"
+                      ],
+                      "subject": "Nova"
+                    }
+                  ],
+                  "entry": "Nova"
+                }
+              ],
+              "value": "Pulse"
+            }
+          ]
+        },
+        {
+          "answer": "Pulse",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    }
+                  ],
+                  "entry": "Atlas"
+                },
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e2"
+                      ],
+                      "subject": "Nova"
+                    }
+                  ],
+                  "entry": "Nova"
+                }
+              ],
+              "value": "Pulse"
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "Pulse",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Pulse",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e1"
+                    ],
+                    "subject": "Atlas"
+                  }
+                ],
+                "entry": "Atlas"
+              },
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e2"
+                    ],
+                    "subject": "Nova"
+                  }
+                ],
+                "entry": "Nova"
+              }
+            ],
+            "value": "Pulse"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 6,
+      "text": "Какой лимит у Nova?",
+      "target": "лимит",
+      "expected": "150",
+      "model": {
+        "question": "Какой лимит у Nova?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "лимит",
+        "input_tokens": 112
+      },
+      "chosen": "лимит",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "150",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e2"
+                      ],
+                      "subject": "Nova"
+                    },
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e5"
+                      ],
+                      "subject": "Pulse",
+                      "value": 150
+                    }
+                  ],
+                  "entry": "Nova"
+                }
+              ],
+              "value": 150
+            }
+          ]
+        },
+        {
+          "answer": "150",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e2"
+                      ],
+                      "subject": "Nova"
+                    },
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e5"
+                      ],
+                      "subject": "Pulse",
+                      "value": 150
+                    }
+                  ],
+                  "entry": "Nova"
+                }
+              ],
+              "value": 150
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "150",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Pulse",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e2"
+                    ],
+                    "subject": "Nova"
+                  },
+                  {
+                    "relation": "лимит",
+                    "sources": [
+                      "e5"
+                    ],
+                    "subject": "Pulse",
+                    "value": 150
+                  }
+                ],
+                "entry": "Nova"
+              }
+            ],
+            "value": 150
+          }
+        ]
+      }
+    },
+    {
+      "minute": 7,
+      "text": "Сколько задач поместится в очередь Atlas?",
+      "target": "лимит",
+      "expected": "150",
+      "model": {
+        "question": "Сколько задач поместится в очередь Atlas?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "баллунция",
+        "input_tokens": 115
+      },
+      "chosen": null,
+      "depths": [
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": false,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        },
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": false,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        },
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": false,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "150",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Pulse",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e1"
+                    ],
+                    "subject": "Atlas"
+                  },
+                  {
+                    "relation": "лимит",
+                    "sources": [
+                      "e5"
+                    ],
+                    "subject": "Pulse",
+                    "value": 150
+                  }
+                ],
+                "entry": "Atlas"
+              }
+            ],
+            "value": 150
+          }
+        ]
+      }
+    },
+    {
+      "minute": 7,
+      "text": "Какой лимит у Pulse?",
+      "target": "лимит",
+      "expected": "150",
+      "model": {
+        "question": "Какой лимит у Pulse?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "лимит",
+        "input_tokens": 112
+      },
+      "chosen": "лимит",
+      "depths": [
+        {
+          "answer": "150",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e5"
+                      ],
+                      "subject": "Pulse",
+                      "value": 150
+                    }
+                  ],
+                  "entry": "Pulse"
+                }
+              ],
+              "value": 150
+            }
+          ]
+        },
+        {
+          "answer": "150",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e5"
+                      ],
+                      "subject": "Pulse",
+                      "value": 150
+                    }
+                  ],
+                  "entry": "Pulse"
+                }
+              ],
+              "value": 150
+            }
+          ]
+        },
+        {
+          "answer": "150",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e5"
+                      ],
+                      "subject": "Pulse",
+                      "value": 150
+                    }
+                  ],
+                  "entry": "Pulse"
+                }
+              ],
+              "value": 150
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "150",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Pulse",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "relation": "лимит",
+                    "sources": [
+                      "e5"
+                    ],
+                    "subject": "Pulse",
+                    "value": 150
+                  }
+                ],
+                "entry": "Pulse"
+              }
+            ],
+            "value": 150
+          }
+        ]
+      }
+    },
+    {
+      "minute": 8,
+      "text": "Какой лимит у Atlas?",
+      "target": "лимит",
+      "expected": "180",
+      "model": {
+        "question": "Какой лимит у Atlas?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "лимит",
+        "input_tokens": 112
+      },
+      "chosen": "лимит",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "180",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    },
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e8"
+                      ],
+                      "subject": "Pulse",
+                      "value": 180
+                    }
+                  ],
+                  "entry": "Atlas"
+                }
+              ],
+              "value": 180
+            }
+          ]
+        },
+        {
+          "answer": "180",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    },
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e8"
+                      ],
+                      "subject": "Pulse",
+                      "value": 180
+                    }
+                  ],
+                  "entry": "Atlas"
+                }
+              ],
+              "value": 180
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "180",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Pulse",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e1"
+                    ],
+                    "subject": "Atlas"
+                  },
+                  {
+                    "relation": "лимит",
+                    "sources": [
+                      "e8"
+                    ],
+                    "subject": "Pulse",
+                    "value": 180
+                  }
+                ],
+                "entry": "Atlas"
+              }
+            ],
+            "value": 180
+          }
+        ]
+      }
+    },
+    {
+      "minute": 8,
+      "text": "Какой лимит у Nova?",
+      "target": "лимит",
+      "expected": "180",
+      "model": {
+        "question": "Какой лимит у Nova?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "лимит",
+        "input_tokens": 112
+      },
+      "chosen": "лимит",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "180",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e2"
+                      ],
+                      "subject": "Nova"
+                    },
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e8"
+                      ],
+                      "subject": "Pulse",
+                      "value": 180
+                    }
+                  ],
+                  "entry": "Nova"
+                }
+              ],
+              "value": 180
+            }
+          ]
+        },
+        {
+          "answer": "180",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e2"
+                      ],
+                      "subject": "Nova"
+                    },
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e8"
+                      ],
+                      "subject": "Pulse",
+                      "value": 180
+                    }
+                  ],
+                  "entry": "Nova"
+                }
+              ],
+              "value": 180
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "180",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Pulse",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e2"
+                    ],
+                    "subject": "Nova"
+                  },
+                  {
+                    "relation": "лимит",
+                    "sources": [
+                      "e8"
+                    ],
+                    "subject": "Pulse",
+                    "value": 180
+                  }
+                ],
+                "entry": "Nova"
+              }
+            ],
+            "value": 180
+          }
+        ]
+      }
+    },
+    {
+      "minute": 8,
+      "text": "Кто использует Kafka?",
+      "target": "проект",
+      "expected": "Atlas,Nova",
+      "model": {
+        "question": "Кто использует Kafka?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "брокер",
+        "input_tokens": 110
+      },
+      "chosen": "брокер",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        }
+      ],
+      "given_goal": {
+        "answer": "Atlas,Nova",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Atlas",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Kafka",
+                    "relation": "работает на",
+                    "sources": [
+                      "e3"
+                    ],
+                    "subject": "Pulse"
+                  },
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e1"
+                    ],
+                    "subject": "Atlas"
+                  }
+                ],
+                "entry": "Kafka"
+              }
+            ],
+            "value": "Atlas"
+          },
+          {
+            "node": "Nova",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Kafka",
+                    "relation": "работает на",
+                    "sources": [
+                      "e3"
+                    ],
+                    "subject": "Pulse"
+                  },
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e2"
+                    ],
+                    "subject": "Nova"
+                  }
+                ],
+                "entry": "Kafka"
+              }
+            ],
+            "value": "Nova"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 8,
+      "text": "Какая очередь работает на RabbitMQ?",
+      "target": "очередь",
+      "expected": "Orbit",
+      "model": {
+        "question": "Какая очередь работает на RabbitMQ?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "очереди",
+        "input_tokens": 112
+      },
+      "chosen": null,
+      "depths": [
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": false,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        },
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": false,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        },
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": false,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "Orbit",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Orbit",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "RabbitMQ",
+                    "relation": "работает на",
+                    "sources": [
+                      "e4"
+                    ],
+                    "subject": "Orbit"
+                  }
+                ],
+                "entry": "RabbitMQ"
+              }
+            ],
+            "value": "Orbit"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 9,
+      "text": "Куда теперь пишет Nova?",
+      "target": "очередь",
+      "expected": "Orbit",
+      "model": {
+        "question": "Куда теперь пишет Nova?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "брокер",
+        "input_tokens": 113
+      },
+      "chosen": "брокер",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "RabbitMQ",
+          "status": "ok",
+          "ok": false,
+          "proof": [
+            {
+              "node": "RabbitMQ",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Orbit",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e9"
+                      ],
+                      "subject": "Nova"
+                    },
+                    {
+                      "object": "RabbitMQ",
+                      "relation": "работает на",
+                      "sources": [
+                        "e4"
+                      ],
+                      "subject": "Orbit"
+                    }
+                  ],
+                  "entry": "Nova"
+                }
+              ],
+              "value": "RabbitMQ"
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "Orbit",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Orbit",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Orbit",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e9"
+                    ],
+                    "subject": "Nova"
+                  }
+                ],
+                "entry": "Nova"
+              }
+            ],
+            "value": "Orbit"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 9,
+      "text": "Какие проекты зависят от Kafka?",
+      "target": "проект",
+      "expected": "Atlas",
+      "model": {
+        "question": "Какие проекты зависят от Kafka?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "проект",
+        "input_tokens": 113
+      },
+      "chosen": "проект",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "Atlas",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Atlas",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Kafka",
+                      "relation": "работает на",
+                      "sources": [
+                        "e3"
+                      ],
+                      "subject": "Pulse"
+                    },
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    }
+                  ],
+                  "entry": "Kafka"
+                }
+              ],
+              "value": "Atlas"
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "Atlas",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Atlas",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Kafka",
+                    "relation": "работает на",
+                    "sources": [
+                      "e3"
+                    ],
+                    "subject": "Pulse"
+                  },
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e1"
+                    ],
+                    "subject": "Atlas"
+                  }
+                ],
+                "entry": "Kafka"
+              }
+            ],
+            "value": "Atlas"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 9,
+      "text": "Кто из проектов использует RabbitMQ?",
+      "target": "проект",
+      "expected": "Nova",
+      "model": {
+        "question": "Кто из проектов использует RabbitMQ?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "проект",
+        "input_tokens": 114
+      },
+      "chosen": "проект",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "Nova",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Nova",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "RabbitMQ",
+                      "relation": "работает на",
+                      "sources": [
+                        "e4"
+                      ],
+                      "subject": "Orbit"
+                    },
+                    {
+                      "object": "Orbit",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e9"
+                      ],
+                      "subject": "Nova"
+                    }
+                  ],
+                  "entry": "RabbitMQ"
+                }
+              ],
+              "value": "Nova"
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "Nova",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Nova",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "RabbitMQ",
+                    "relation": "работает на",
+                    "sources": [
+                      "e4"
+                    ],
+                    "subject": "Orbit"
+                  },
+                  {
+                    "object": "Orbit",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e9"
+                    ],
+                    "subject": "Nova"
+                  }
+                ],
+                "entry": "RabbitMQ"
+              }
+            ],
+            "value": "Nova"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 9,
+      "text": "Какой лимит у Nova?",
+      "target": "лимит",
+      "expected": "300",
+      "model": {
+        "question": "Какой лимит у Nova?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "лимит",
+        "input_tokens": 112
+      },
+      "chosen": "лимит",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "300",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Orbit",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Orbit",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e9"
+                      ],
+                      "subject": "Nova"
+                    },
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e6"
+                      ],
+                      "subject": "Orbit",
+                      "value": 300
+                    }
+                  ],
+                  "entry": "Nova"
+                }
+              ],
+              "value": 300
+            }
+          ]
+        },
+        {
+          "answer": "300",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Orbit",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Orbit",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e9"
+                      ],
+                      "subject": "Nova"
+                    },
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e6"
+                      ],
+                      "subject": "Orbit",
+                      "value": 300
+                    }
+                  ],
+                  "entry": "Nova"
+                }
+              ],
+              "value": 300
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "300",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Orbit",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Orbit",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e9"
+                    ],
+                    "subject": "Nova"
+                  },
+                  {
+                    "relation": "лимит",
+                    "sources": [
+                      "e6"
+                    ],
+                    "subject": "Orbit",
+                    "value": 300
+                  }
+                ],
+                "entry": "Nova"
+              }
+            ],
+            "value": 300
+          }
+        ]
+      }
+    },
+    {
+      "minute": 9,
+      "text": "Какой лимит у Atlas?",
+      "target": "лимит",
+      "expected": "180",
+      "model": {
+        "question": "Какой лимит у Atlas?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "лимит",
+        "input_tokens": 112
+      },
+      "chosen": "лимит",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "180",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    },
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e8"
+                      ],
+                      "subject": "Pulse",
+                      "value": 180
+                    }
+                  ],
+                  "entry": "Atlas"
+                }
+              ],
+              "value": 180
+            }
+          ]
+        },
+        {
+          "answer": "180",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "Pulse",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Pulse",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e1"
+                      ],
+                      "subject": "Atlas"
+                    },
+                    {
+                      "relation": "лимит",
+                      "sources": [
+                        "e8"
+                      ],
+                      "subject": "Pulse",
+                      "value": 180
+                    }
+                  ],
+                  "entry": "Atlas"
+                }
+              ],
+              "value": 180
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "180",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "Pulse",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Pulse",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e1"
+                    ],
+                    "subject": "Atlas"
+                  },
+                  {
+                    "relation": "лимит",
+                    "sources": [
+                      "e8"
+                    ],
+                    "subject": "Pulse",
+                    "value": 180
+                  }
+                ],
+                "entry": "Atlas"
+              }
+            ],
+            "value": 180
+          }
+        ]
+      }
+    },
+    {
+      "minute": 9,
+      "text": "На каком брокере работает Nova?",
+      "target": "брокер",
+      "expected": "RabbitMQ",
+      "model": {
+        "question": "На каком брокере работает Nova?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "брокер",
+        "input_tokens": 113
+      },
+      "chosen": "брокер",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": false,
+          "proof": []
+        },
+        {
+          "answer": "RabbitMQ",
+          "status": "ok",
+          "ok": true,
+          "proof": [
+            {
+              "node": "RabbitMQ",
+              "paths": [
+                {
+                  "edges": [
+                    {
+                      "object": "Orbit",
+                      "relation": "пишет в",
+                      "sources": [
+                        "e9"
+                      ],
+                      "subject": "Nova"
+                    },
+                    {
+                      "object": "RabbitMQ",
+                      "relation": "работает на",
+                      "sources": [
+                        "e4"
+                      ],
+                      "subject": "Orbit"
+                    }
+                  ],
+                  "entry": "Nova"
+                }
+              ],
+              "value": "RabbitMQ"
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "RabbitMQ",
+        "status": "ok",
+        "ok": true,
+        "proof": [
+          {
+            "node": "RabbitMQ",
+            "paths": [
+              {
+                "edges": [
+                  {
+                    "object": "Orbit",
+                    "relation": "пишет в",
+                    "sources": [
+                      "e9"
+                    ],
+                    "subject": "Nova"
+                  },
+                  {
+                    "object": "RabbitMQ",
+                    "relation": "работает на",
+                    "sources": [
+                      "e4"
+                    ],
+                    "subject": "Orbit"
+                  }
+                ],
+                "entry": "Nova"
+              }
+            ],
+            "value": "RabbitMQ"
+          }
+        ]
+      }
+    },
+    {
+      "minute": 9,
+      "text": "Какая очередь общая у Atlas и Nova?",
+      "target": "очередь",
+      "expected": "-",
+      "model": {
+        "question": "Какая очередь общая у Atlas и Nova?",
+        "options": [
+          "брокер",
+          "лимит",
+          "очередь",
+          "проект"
+        ],
+        "raw": "очередь",
+        "input_tokens": 114
+      },
+      "chosen": "очередь",
+      "depths": [
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": true,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": true,
+          "proof": []
+        },
+        {
+          "answer": "-",
+          "status": "unknown",
+          "ok": true,
+          "proof": []
+        }
+      ],
+      "given_goal": {
+        "answer": "-",
+        "status": "unknown",
+        "ok": true,
+        "proof": []
+      }
+    },
+    {
+      "minute": 9,
+      "text": "Какой лимит у очереди?",
+      "target": "лимит",
+      "expected": "?",
+      "chosen": "unknown",
+      "depths": [
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": true,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        },
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": true,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        },
+        {
+          "answer": "?",
+          "status": "needs_clarification",
+          "ok": true,
+          "proof": [
+            {
+              "clarify": true
+            }
+          ]
+        }
+      ],
+      "given_goal": {
+        "answer": "?",
+        "status": "needs_clarification",
+        "ok": true,
+        "proof": [
+          {
+            "clarify": true
+          }
+        ]
+      }
+    }
+  ]
+}

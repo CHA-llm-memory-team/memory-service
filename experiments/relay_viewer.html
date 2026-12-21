@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Три, четыре, пять передач · Память TTS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f4;color:#142d37;font:17px/1.5 system-ui,sans-serif}
+main,header>div{max-width:1130px;margin:auto;padding:28px 5%}
+header{background:#102936;color:#fff}header b{color:#81e7c9;font-size:15px}
+h1,h2,h3{letter-spacing:-.03em;line-height:1.12;margin:18px 0}
+h1{font-size:clamp(34px,4.8vw,58px)}h2{font-size:clamp(26px,3vw,34px)}
+header p{max-width:820px;color:#d0dfdf}p{margin:10px 0}article{margin:16px 0 45px}
+label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:14px;font-weight:600}
+select{font:500 17px system-ui;color:inherit;padding:12px 9px;border:1px solid #afc1be;background:white;border-radius:6px;max-width:100%}
+.controls{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin:12px 0 28px}
+small,.quiet{font-size:15px;color:#48616b}hr{border:none;border-top:1px solid #bdc9c6;margin:26px 0}
+.chain{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:20px;font-weight:600}
+.chain i{font-size:14px;font-weight:550;color:#497365;font-style:normal}
+.path{background:#102936;color:#f5fcfc;margin:20px 0;padding:20px 22px;border-radius:9px}
+.path .chain i,.path small{color:#88edcf}
+.path .chain{margin:6px 0 20px}
+.path .chain:last-child{margin-bottom:4px}
+details{border-bottom:1px solid #c0cbcb;padding:11px 0}
+summary{cursor:pointer;color:#006652;font-weight:650}summary:hover{text-decoration:underline}
+code,pre{font:15px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+pre{background:white;padding:13px;border-left:3px solid #298875}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;margin:16px 0;font-variant-numeric:tabular-nums;background:white}
+td,th{text-align:right;border-bottom:1px solid #d6dfdb;padding:10px 12px}
+td:first-child,th:first-child{text-align:left}th{background:#163749;color:white;font-size:15px}tr.hit{background:#dff2e7}
+.good{color:#08634b}.bad{color:#9e3b23}
+@media(max-width:700px){.controls{grid-template-columns:1fr}td,th{padding:9px 7px;font-size:14px}.chain{font-size:18px}main{padding-top:12px}}
+.pairs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 16px}
+.pairs button{font:600 14px system-ui;color:#164e41;padding:7px 10px;border:1px solid #8da7a2;background:white;border-radius:6px;cursor:pointer}
+.pairs button:hover,.pairs button[aria-pressed=true]{color:white;background:#16554a}
+.shortcuts{display:flex;flex-wrap:wrap;gap:6px 22px}.shortcuts a{color:#006149;font-size:15px;text-underline-offset:3px}
+</style></head>
+<body><header><div>
+<b>Память на графе знаний / Эксперимент с передачей данных</b>
+<h1>Куда дошло аудио?</h1>
+<p>Команда TTS обсуждала маршруты аудио и логов на трёх встречах. У каждого вопроса есть точка входа, вид потока, направление и число передач. В одной передаче участвуют два сервиса.</p>
+</div></header>
+<main><article>
+<div class="controls"><label>Вопрос из 24<select id="case"></select></label><label>Метод<select id="method"></select></label></div>
+<small>Сравнение графа Qwen и многошагового BM25. Нажмите на группу для перехода к следующему примеру.</small>
+<div id="pairs" class="pairs"></div>
+<div class="shortcuts"><a href="#1">№ 1. Где потерялась связь</a><a href="#18">№ 18. Пять передач логов</a></div>
+<h2 id="q"></h2>
+<p id="hint"></p>
+<div id="paths" class="path"></div>
+<div id="answer"></div>
+<details open><summary>Какие реплики требуются для ответа</summary><div id="quotes"></div></details>
+<details><summary>Вопрос и контекст в исходной формулировке</summary><pre id="original"></pre><pre id="context"></pre></details>
+<details><summary>Что записала Qwen при обновлении</summary><div id="issues"></div></details>
+</article>
+<hr><article>
+<h2>Когда связи извлекает модель</h2>
+<p>Три синтетические стенограммы, по восемь вопросов на каждую длину. Сравниваем первый найденный маршрут с эталонной последовательностью реплик.</p>
+<div id="language" class="scroll"></div>
+<p class="quiet">Столбцы 3, 4 и 5 показывают точные маршруты из восьми. «Контекст» означает, что все нужные реплики попали в 640 символов. «Зачёт» требует правильный конечный сервис и все ссылки. Прочерк означает, что для метода не запускали генерацию.</p>
+</article><hr><article>
+<h2>Что меняется при точной записи событий</h2>
+<label>Структура связей<select id="shape"><option value="mixed">Кольцо с тремя потоками</option><option value="ring">Кольцо с одним потоком</option><option value="chain">Цепочки от края</option></select></label>
+<div id="structure" class="scroll"></div>
+<p>На каждую длину приходится 144 запроса из шести синтетических миров. Сравниваем только поиск. Колонка «Контекст» суммирует все три длины. У графа с потерями случайно удалена примерно десятая часть событий.</p>
+<p>При точных ролях граф и повторный поиск с фильтром по ролям дали одинаковые маршруты. В трёх потоках при пяти передачах индекс смежности предъявляет для обхода 5 кандидатов, поиск с фильтром проверяет 30. Счётчик кандидатов не учитывает стоимость вычисления BM25. Время работы здесь не измерялось.</p>
+</article>
+<p class="quiet">Результаты воспроизводятся из сохранённых журналов. Файл работает без сети. Синтетические маршруты проверяют конкретную задачу перехода по связям. Из них нельзя вывести общую точность на произвольной переписке.</p>
+</main>
+<script>
+const data=/*__DATA__*/null;
+const names={bm25:'Многошаговый BM25',order:'BM25 с порядком имён',extracted:'Граф из ответов Qwen',extracted_index:'BM25 с ролями Qwen',extracted_undirected:'Граф Qwen без направления',reference:'Граф с эталонными ролями',directed:'Направленный граф',undirected:'Граф без направления',indexed_roles:'BM25 с ролями',missing:'Граф с потерями'};
+const el=id=>document.getElementById(id);
+const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const base=data.rows.filter(r=>r.method==='reference');
+const modes=['bm25','order','extracted','extracted_index','extracted_undirected','reference'];
+const proper=key=>data.titles[key]||key;
+base.forEach((r,i)=>el('case').add(new Option((i+1)+'. '+r.start+' · '+r.relation+' · '+r.steps+(r.reverse?' назад':' вперёд'),i)));
+modes.forEach(m=>el('method').add(new Option(names[m],m)));
+el('method').value='extracted';
+const describe=(nodes,chain)=>nodes.length?nodes.map((v,i)=>(i?'<i> — '+esc(chain[i-1])+' → </i>':'')+'<span>'+esc(proper(v))+'</span>').join(''):'Полный путь не найден';
+const lookup=(i,m)=>data.rows.find(r=>r.case===i&&r.method===m);
+const groups=['Оба метода','Только граф','Только BM25','Ни один'].map(label=>({label,ids:[]}));
+base.forEach((r,i)=>{
+ const group=(lookup(i,'extracted').path?0:2)+(lookup(i,'bm25').path?0:1);
+ groups[group].ids.push(i);
+});
+for(const g of groups){
+ const b=document.createElement('button');
+ g.button=b;
+ b.textContent=g.label+' · '+g.ids.length;
+ b.disabled=!g.ids.length;
+ b.onclick=()=>{
+  const pos=g.ids.indexOf(Number(el('case').value));
+  el('case').value=String(g.ids[(pos+1)%g.ids.length]);
+  if(!['bm25','extracted'].includes(el('method').value)) el('method').value='extracted';
+  draw();
+ };
+ el('pairs').append(b);
+}
+function draw(){
+ const i=Number(el('case').value),m=el('method').value,r=lookup(i,m);
+ groups.forEach(g=>g.button.setAttribute('aria-pressed',String(g.ids.includes(i))));
+ el('q').textContent=r.question.split('?')[0].replace(/за ([34]) передач /,'за $1 передачи ')+'?';
+ el('original').textContent=r.question;
+ el('hint').textContent=r.reverse?'Стрелки показывают путь поиска от получателя к отправителю.':'Следуем за данными к получателю.';
+ const pathBlock=(label,row)=>'<small>'+esc(label)+'</small><div class="chain">'+describe(row.walk,row.chain)+'</div>';
+ const second=m==='bm25'?'extracted':m==='extracted_index'?'extracted':'bm25';
+ el('paths').innerHTML=pathBlock('Эталон',base[i])+pathBlock(names[m],r)+pathBlock(names[second],lookup(i,second));
+ el('answer').innerHTML='<p><b>'+esc(names[m])+'</b>. <b class="'+(r.path?'good':'bad')+'">'+(r.path?'Маршрут совпал':'Маршрут не совпал')+'</b>. '+(r.coverage?'Все реплики есть в контексте.':'В контексте не хватает реплик.')+'</p>'+(r.raw!==undefined?'<p>Ответ Qwen — <b>'+esc(r.answer)+'</b>. Ссылки: '+esc(r.sources.join(', ')||'нет')+'. '+(r.strict?'Строгий зачёт.':'Нет строгого зачёта.')+'</p><p class="quiet">Исходная строка модели: <code>'+esc(r.raw)+'</code></p>':'<p class="quiet">Для этого контроля проверяли только поиск.</p>');
+ el('quotes').innerHTML=r.expected.map(s=>'<p><b class="'+(r.ids.includes(s)?'good':'bad')+'">'+esc(s)+(r.ids.includes(s)?' ✓':' ×')+'</b> '+esc(data.quotes[s])+'</p>').join('');
+ el('context').textContent=r.context||'Пустой контекст';
+}
+el('issues').innerHTML=data.issues.map(x=>'<p>'+esc(x)+'</p>').join('');
+function table(rows,methods,live){
+ const out=methods.map(m=>{
+ const part=rows.filter(r=>r.method===m),cells=[3,4,5].map(h=>part.find(r=>r.steps===h).path),total=part.filter(r=>r.steps).reduce((a,r)=>a+r.coverage,0);
+ const strict=part.find(r=>!r.steps)?.strict;
+ return '<tr class="'+(['directed','extracted'].includes(m)?'hit':'')+'"><td>'+names[m]+'</td>'+cells.map(n=>'<td>'+n+'</td>').join('')+'<td>'+total+' / '+(live?24:432)+'</td>'+(live?'<td>'+(strict===undefined?'—':strict+' / 24')+'</td>':'')+'</tr>';
+ }).join('');
+ return '<table><thead><tr><th>Метод</th><th>3</th><th>4</th><th>5</th><th>Контекст</th>'+(live?'<th>Зачёт</th>':'')+'</tr></thead><tbody>'+out+'</tbody></table>';
+}
+function shape(){el('structure').innerHTML=table(data.summary.filter(r=>r.shape===el('shape').value),['bm25','order','undirected','directed','indexed_roles','missing'],false)}
+el('language').innerHTML=table(data.live,modes,true);
+el('shape').onchange=shape;el('method').onchange=draw;el('case').onchange=draw;
+function openCase(){
+ const id=Number(location.hash.slice(1));
+ if(Number.isInteger(id)&&id>=1&&id<=base.length)el('case').value=String(id-1);
+ draw();
+}
+document.querySelectorAll('.shortcuts a').forEach(a=>a.onclick=()=>{
+  el('case').value=String(Number(a.hash.slice(1))-1);
+  el('method').value='extracted';
+  draw();
+});
+window.addEventListener('hashchange',openCase);
+shape();openCase();
+</script></body></html>

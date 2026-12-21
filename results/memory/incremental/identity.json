@@ -1,0 +1,18 @@
+{
+  "names": {
+    "people": 120,
+    "messages": 360,
+    "subject_nodes": 24,
+    "correct_pairs": 120,
+    "false_merges": 2700,
+    "missed_pairs": 240
+  },
+  "with_author_id": {
+    "people": 120,
+    "messages": 360,
+    "subject_nodes": 120,
+    "correct_pairs": 360,
+    "false_merges": 0,
+    "missed_pairs": 0
+  }
+}

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Память агента — сравнение ответов</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e39;--gray:#53666f;--line:#d3dcd9;--green:#00695c;--error:#a73c20}
+body{margin:0;color:var(--ink);background:#f6f7f3;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1150px,93%);margin:26px auto 50px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em}h2{font-size:clamp(22px,3vw,32px);letter-spacing:-.025em;margin:20px 0 6px}
+p{max-width:90ch;margin:6px 0 12px}small,.hint,footer{font-size:14px;color:var(--gray)}
+header,nav,.tools,.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{justify-content:flex-start;gap:22px;border-bottom:1px solid var(--line);margin:12px 0 20px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+select{max-width:100%;padding:8px 10px;border:1px solid #aebdbd;border-radius:6px;background:white}
+button{border:none;background:none;padding:9px 0}
+nav button[aria-pressed=true]{color:var(--green);box-shadow:0 2px var(--green);font-weight:650}
+.tools{justify-content:flex-start}.tools select{font-size:15px}.tools button{padding:5px 13px;border:1px solid #aebdbd;border-radius:6px;font-size:19px}
+#case{flex:1;min-width:200px;max-width:600px}
+#events{margin:20px 0 12px;border-left:3px solid #adc1bb;padding:0 16px}
+#events div{padding:2px 0}#events small{display:inline-block;width:90px;font:14px ui-monospace,monospace}
+#answers,#variantsControl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:15px;margin-top:18px}
+#controlCase{min-width:0;max-width:100%;flex:1}
+article,.table{background:#fff;border:1px solid var(--line);border-radius:8px;min-width:0;padding:16px 19px}
+article{border-top:4px solid #8295a1}
+article.service{border-top-color:var(--green)}
+.answer{font-size:24px;line-height:1.3;font-weight:600;overflow-wrap:anywhere;margin:22px 0 8px}
+.ok{color:var(--green)}.bad{color:var(--error)}
+summary{cursor:pointer;color:#28566d;font-size:15px;padding:8px 0}details{border-top:1px solid #e6ebe9}
+pre,code{overflow-wrap:anywhere;white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace}pre{max-height:300px;overflow:auto;background:#f4f6f5;padding:10px}
+.table{overflow:auto;margin:15px 0;padding:6px 14px}
+table{width:100%;min-width:570px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #e6ebe9;padding:10px 12px}
+td:first-child,th:first-child{text-align:left}tr:last-child td{border-bottom:0}
+th{font-size:14px;color:var(--gray)}.best{color:var(--green);font-weight:650}
+.bar{margin-top:5px;height:7px;background:#edf1f0;min-width:90px;border-radius:5px}
+.bar i{display:block;height:100%;background:#738e9b;border-radius:5px}.best i{background:var(--green)}
+footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--line)}
+#note{margin-top:18px;max-width:100%}
+@media(max-width:600px){nav{gap:12px;font-size:14px}#case{flex-basis:100%}#events small{width:auto;margin-right:10px}}
+</style>
+<main>
+<header><h1>Память агента</h1><label>Прогон <select id="rep"></select></label></header>
+<nav><button id="examples">Ответы</button><button id="dev">100 вопросов</button><button id="control">Отбор и формат</button><button id="stress">Длинные истории</button><button id="pairs">До и после</button></nav>
+<section id="selection" hidden>
+<h2>Что изменилось благодаря отбору сообщений?</h2>
+<p>Взяли вопросы, на которые сервис вернул факты без усечения. В среднем столбце Qwen видит исходные реплики по ссылкам сервиса в том же формате, что и в истории. Справа она получает сами факты. Один дополнительный прогон, сравнение с первым запуском.</p>
+<div class="table"><table><thead><tr><th>Прошли проверку</th><th>История</th><th>Выбранные реплики</th><th>Факты</th></tr></thead><tbody id="controlScores"></tbody></table></div>
+<p id="controlDelta"></p>
+<div class="tools"><select id="controlFilter" aria-label="Результат сравнения"><option value="all">Все вопросы</option><option value="gained">Отбор помог</option><option value="lost">Отбор помешал</option><option value="format">Формат изменил оценку</option></select>
+<select id="controlCase" aria-label="Пример из контрольного прогона"></select></div>
+<h2 id="controlQuestion"></h2><p id="controlExpected"></p>
+<div id="variantsControl"></div>
+<p class="hint">Источник проверяется дополнительно. Название канала user или tool_output не заменяет идентификатор события. В рабочем сервисе исходных реплик нет. Для опыта их взяли из открытого набора.</p>
+</section>
+<section id="contrast" hidden>
+<h2>Изменили решение или только обсудили?</h2>
+<p>В каждой паре меняется только вторая реплика. Для зачёта пары Qwen должна верно ответить в обоих случаях.</p>
+<label>Набор <select id="series"></select></label>
+<div class="table"><table><thead><tr><th>Версия</th><th>Изменили</th><th>Сохранили</th><th>Верных пар</th><th>Верных ответов</th><th>Факт и источник в памяти</th></tr></thead><tbody id="pairedScores"></tbody></table></div>
+<p id="pairInfo"></p>
+<label>Пример <select id="chosenPair"></select></label>
+<p id="setup"></p>
+<p id="identical"></p>
+<div id="variants"></div>
+</section>
+<section id="detail">
+<div class="tools"><select id="filter" aria-label="Группа вопросов">
+<option value="all">Все вопросы</option><option value="forgot">После удаления</option>
+<option value="cut">Обрезанная история</option><option value="delta">Сервис помог</option>
+<option value="fail">Ошибки с сервисом</option></select>
+<select id="case" aria-label="Вопрос"></select>
+<button id="prev" aria-label="Предыдущий вопрос">←</button><button id="next" aria-label="Следующий вопрос">→</button>
+<small id="position"></small></div>
+<div id="events"></div>
+<h2 id="question"></h2><p id="gold"></p>
+<div id="answers"></div>
+<p id="note"></p>
+</section>
+<section id="metrics" hidden>
+<h2 id="title"></h2><p id="intro"></p>
+<div id="scores"></div><p id="caption" class="hint"></p>
+<h2>Время и состояние</h2><p class="hint">Время указано в миллисекундах. Первая цифра — медиана, вторая — 95-й процентиль. Для Qwen сложены чтение и генерация. Запись измеряли отдельно.</p>
+<div id="perf"></div>
+</section>
+<footer>Открытые синтетические примеры. Результаты разных наборов приведены отдельно. Ответы сохранены на Apple M2. Для просмотра сеть не нужна.</footer>
+</main>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const names={history:'История',mem0:'mem0',service:'Сервис'};
+const fmt=n=>typeof n==='number'?n.toLocaleString('ru-RU',{maximumFractionDigits:3}):n;
+const pair=(a,b)=>fmt(a)+' / '+fmt(b);
+const time=o=>pair(o.p50,o.p95);
+const systems=Object.keys(names).filter(k=>data.dev[k]);
+const hasModel=!!data.dev.history[0].qwen;
+let mode='examples',idx=0;
+function element(parent,tag,text,cls){
+ const node=document.createElement(tag);node.textContent=text??'';if(cls)node.className=cls;
+ parent.append(node);return node
+}
+function more(parent,title,text){
+ const d=element(parent,'details');element(d,'summary',title);element(d,'pre',text)
+}
+function passed(r){return r.passed??r.exact}
+function example(){
+ const c=data.cases[Number($('case').value)], run=c.runs[idx+1];
+ $('position').textContent=pair($('case').selectedIndex+1,$('case').options.length);
+ $('events').replaceChildren();
+ const rows=c.events.length<=5?c.events:[c.events[0],null,c.events.at(-1)];
+ for(const e of rows){
+   const line=element($('events'),'div');
+   if(!e){line.textContent='… ещё '+(c.events.length-2)+' событий';continue}
+   element(line,'small',e.id);element(line,'span',e.text)
+ }
+ $('question').textContent=c.question;
+ const expected={ok:'',unknown:'нет данных',conflict:'конфликт',needs_clarification:'нужно уточнение'};
+ $('gold').textContent='Эталон — '+[expected[c.status],...c.values.map(String)].filter(Boolean).join(', ')+'. Лимит '+fmt(c.budget)+' токенов.';
+ $('answers').replaceChildren();
+ for(const key of systems){
+   const r=run[key],box=element($('answers'),'article',null,key);
+   const top=element(box,'div',null,'top');element(top,'h3',names[key]);element(top,'small',fmt(r.tokens)+' ток.');
+   let answer=r.rule;
+   if(hasModel){
+     try{const o=JSON.parse(r.raw);answer=o.answer||expected[o.status]||o.status}
+     catch{answer='Ошибка JSON'}
+   }
+   element(box,'div',answer,'answer');
+   element(box,'p',passed(r)?'Проверка пройдена':'Проверка не пройдена',passed(r)?'ok':'bad');
+   more(box,'Что получил агент',r.context?r.context.split('\n').map(l=>JSON.stringify(JSON.parse(l),null,2)).join('\n'):'Пустой контекст');
+   more(box,hasModel?'Ответ Qwen':'Ответ по правилам',r.raw??r.rule);
+   if(r.demo_reply)more(box,'Что ответит демо без модели',r.demo_reply);
+   more(box,'Трасса',r.trace+'\n'+(r.model_ms?'Генерация, мс — '+r.model_ms+'\n':'')+JSON.stringify(r.steps,null,2))
+ }
+ const notes={'kt2-dev-018':'Имя Михаил относится к другой задаче. mem0 убрал псевдоним, но оставил эту запись. Модель взяла из неё неверный ответ.',
+ 'kt1-13':'В истории есть и город, и просьба его забыть. Оба варианта с удалением убрали исходную запись до вызова модели.',
+ 'kt1-10':'Сервис передал признак конфликта и две ссылки. Названия города в его контексте нет. В демо клиент в такой ситуации просит уточнение.',
+ 'kt1-09':'Поле value содержит Rust. В ответ попало имя атрибута.',
+ 'kt2-dev-014':'Модель вернула верный статус конфликта. Эталон требует также назвать Олега и Анну. Сервис передал только ссылки на события.',
+ 'kt2-dev-015':'В эталоне указаны обе даты поставки. Сервис скрыл спорные значения, а модель взяла дату из самого запроса.',
+ 'kt1-20':'В последние 256 токенов сообщение о городе не попало.',
+ 'kt2-dev-029':'Срок уже истёк. После JSON с верным статусом модель добавила лишнюю кавычку.',
+ 'kt2-dev-004':'Все три ответа содержат PDF. В двух из них вместо идентификатора события указано user. Это важно при отдельной проверке ссылок.'};
+ $('note').textContent=hasModel&&idx===0&&c.qid==='final'?notes[c.id]||'':'';
+}
+function options(){
+ const id=$('case').value, filter=$('filter').value;
+ $('case').replaceChildren();
+ data.cases.forEach((c,i)=>{
+   const r=c.runs[idx+1];
+   const show={all:true,forgot:c.former.length>0,cut:r.history.truncated,
+      delta:r.service&&passed(r.service)&&!passed(r.history),fail:r.service&&!passed(r.service)};
+   if(!show[filter])return;
+   const o=new Option(c.id+'  ·  '+(c.qid==='final'?'итог':'шаг '+c.qid.split('-')[1])+'  ·  '+c.question,i);
+   $('case').add(o);
+   if(id?String(i)===id:c.id==='kt2-dev-018'&&c.qid==='final')o.selected=true
+ });
+ if(!$('case').options.length){$('filter').value='all';options();return}
+ example()
+}
+const studies={...data.decisions,archive:data.contrast};
+const versions={before:'До',after:'После'};
+function showPair(){
+ const study=studies[$('series').value];
+ const labels=$('series').value==='archive'?names:versions;
+ const p=study.pairs[Number($('chosenPair').value)];
+ $('setup').textContent='Первое сообщение — «'+p.initial+'»';
+ const same=Object.keys(labels).filter(k=>p.change_answers[k].context===p.keep_answers[k].context);
+ $('identical').textContent=labels===versions
+   ?same.length===2?'Обе версии сервиса передали одинаковые данные для двух разных решений.':same.includes('before')?'Раньше модель получала одинаковые данные в обоих случаях. Теперь контекст различается.':same.includes('after')?'После изменения модель получает одинаковые данные в обоих случаях.':''
+   :same.includes('service')?'В исходном опыте сервис передал модели одинаковые данные в обоих случаях.':'';
+ $('variants').replaceChildren();
+ for(const variant of ['change','keep']){
+   const box=element($('variants'),'div',null,'table');
+   element(box,'p','«'+p[variant]+'»');
+   element(box,'small','Эталон — '+(variant==='change'?p.newValue:p.oldValue));
+   const table=element(box,'table');
+   for(const key of Object.keys(labels)){
+     const r=p[variant+'_answers'][key],tr=element(table,'tr');
+     element(tr,'td',labels[key]);
+     let answer;
+     try{const o=JSON.parse(r.raw);answer=o.answer||o.status}
+     catch{answer='Ошибка JSON'}
+     element(tr,'td',answer);
+     element(tr,'td',r.passed?'Зачёт':'Ошибка',r.passed?'ok':'bad');
+     more(element(tr,'td'),'Память и ответ',r.context+'\n\n'+r.raw+'\n\n'+r.trace);
+   }
+ }
+}
+function changeStudy(){
+ const id=$('series').value,study=studies[id],n=study.pairs.length;
+ const labels=id==='archive'?names:versions;
+ $('pairedScores').replaceChildren();$('chosenPair').replaceChildren();
+ for(const key of Object.keys(labels)){
+    const r=study.scores[key],tr=element($('pairedScores'),'tr');
+    for(const v of [labels[key],pair(r.change,n),pair(r.keep,n),pair(r.both,n),pair(r.change+r.keep,2*n),r.questions?pair(r.memory_exact,r.questions):'—'])element(tr,'td',v,key==='after'?'best':'')
+ }
+ const prefix={archive:'Первый опыт с тремя способами подготовки контекста.',contrast:'Эти примеры были известны при разработке.',transfer:'Новые реплики составлены после фиксации кода. Все шесть свойств отличаются от исходных.'};
+ $('pairInfo').textContent=prefix[id]+(id==='archive'?'':' Исправлено ответов — '+study.scores.fixed.length+'. Новых ошибок — '+study.scores.regressions.length+'.');
+ study.pairs.forEach((p,i)=>{
+   const failed=labels===versions&&(!p.change_answers.after.passed||!p.keep_answers.after.passed);
+   $('chosenPair').add(new Option((i+1)+'. '+p.question+(failed?'  ·  ошибка':''),i,false,p.id==='queue'))
+ });
+ showPair();
+}
+for(const [id,title] of Object.entries({contrast:'20 исходных пар',transfer:'24 новые пары',archive:'Первый опыт с mem0'})){
+ if(studies[id])$('series').add(new Option(title,id))
+}
+$('pairs').hidden=!$('series').length;
+if($('series').length)changeStudy();
+$('series').onchange=changeStudy;
+$('chosenPair').onchange=showPair;
+const modes=['examples','dev','control','stress','pairs'];
+const labelsControl={history:'История',selected:'Выбранные реплики',service:'Факты'};
+function showControl(){
+ const c=data.selection.examples[Number($('controlCase').value)];
+ $('variantsControl').replaceChildren();
+ $('controlQuestion').textContent=c?.question||'Нет примеров';
+ $('controlExpected').textContent=c?'Эталон — '+c.expected.join(', ')+'  ·  Трасса сервиса '+c.trace:'';
+ if(!c)return;
+ for(const [key,name] of Object.entries(labelsControl)){
+   const r=c.variants[key],box=element($('variantsControl'),'article',null,key);
+   element(box,'h3',name);
+   let answer;
+   try {const obj=JSON.parse(r.raw);answer=obj.answer||obj.status}catch{answer='Ошибка JSON'}
+   element(box,'div',answer,'answer');
+   element(box,'p',r.values?'Ответ зачтён':'Ответ не зачтён',r.values?'ok':'bad');
+   element(box,'p',r.with_sources?'Ответ со ссылками зачтён':'Проверка со ссылками не пройдена','hint');
+   more(box,'Что получила модель',r.context||'Пустая память');
+   more(box,'Исходный ответ',r.raw);
+ }
+}
+function filterControl(){
+ const key=$('controlFilter').value,menu=$('controlCase');
+ menu.replaceChildren();
+ data.selection.examples.forEach((c,i)=>{
+   const {history:h,selected:s,service:f}=c.variants;
+   if({all:true,gained:!h.values&&s.values,lost:h.values&&!s.values,format:s.values!==f.values}[key])
+     menu.add(new Option(c.id+' · '+c.qid+' · '+c.question,i));
+ });
+ if(key==='all'){
+   const firstGain=data.selection.examples.findIndex(c=>!c.variants.history.values&&c.variants.selected.values);
+   if(firstGain>=0)menu.value=String(firstGain);
+ }
+ showControl()
+}
+if(data.selection){
+ const s=data.selection.stats,delta=s.history_to_selected;
+ for(const [label,group,metric] of [
+   ['Статус и значения, из '+s.selected_questions,s.all_selected,'values'],
+   ['Из них с верными ссылками',s.all_selected,'with_sources'],
+   ['Статус и значения, история поместилась, из '+s.untruncated_history,s.when_history_fits,'values']
+ ]){
+    const row=element($('controlScores'),'tr');element(row,'td',label);
+    for(const k of Object.keys(labelsControl))element(row,'td',group[k][metric]);
+ }
+ $('controlDelta').textContent='После отбора реплик исправлено ответов — '+delta.gains.length+', испорчено — '+delta.losses.length+'. При переходе от реплик к фактам исправлено — '+s.selected_to_service.gains.length+', испорчено — '+s.selected_to_service.losses.length+'.';
+ $('controlCase').onchange=showControl;$('controlFilter').onchange=filterControl;filterControl()
+}else $('control').hidden=true;
+function render(){
+ idx=Number($('rep').value);
+ for(const id of modes)$(id).setAttribute('aria-pressed',String(mode===id));
+ $('detail').hidden=mode!=='examples';$('metrics').hidden=!['dev','stress'].includes(mode);
+ $('contrast').hidden=mode!=='pairs';$('rep').parentElement.hidden=['pairs','control'].includes(mode);
+ $('selection').hidden=mode!=='control';
+ if(mode==='control')return;
+ if(mode==='pairs'){showPair();return}
+ if(mode==='examples'){options();return}
+ const dev=mode==='dev', llm=dev&&hasModel, groups=data.paired[idx]?.groups;
+ const keys=Object.keys(names).filter(k=>data[mode][k]);
+ const rows=keys.map(k=>data[mode][k][idx]);
+ const atStep=(k,final)=>data.cases.filter(c=>(c.qid==='final')===final&&c.runs[idx+1][k].passed).length;
+ $('title').textContent=dev?'Какие ответы прошли проверку':'Один факт среди 80 записей';
+ $('intro').textContent=dev?(llm?'Одна и та же Qwen отвечает на 100 вопросов из 70 историй. Первые три строки делят вопросы на непересекающиеся группы.':'На вопросы отвечает клиент на правилах.'):
+ 'Факт стоит в начале, середине или конце истории. На 12 историй приходится по три лимита — 512, 1 024 и 2 048 токенов. Здесь отвечает клиент на правилах.';
+ const table=lines=>'<div class="table"><table><thead><tr><th>Показатель</th>'+keys.map(k=>'<th>'+names[k]+'</th>').join('')+'</tr></thead><tbody>'+lines.map(([label,fn,bar])=>'<tr><td>'+label+'</td>'+rows.map((r,i)=>'<td class="'+(keys[i]==='service'?'best':'')+'">'+fmt(fn(r,keys[i]))+(bar?'<div class="bar"><i style="width:'+100*fn(r,keys[i])/r.questions+'%"></i></div>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ $('scores').innerHTML=table([
+  ...(llm?[['После удаления, из '+groups.deleted.questions,(_,k)=>groups.deleted[k]],['Обрезанная история, из '+groups.truncated.questions,(_,k)=>groups.truncated[k]],['Остальные вопросы, из '+groups.other.questions,(_,k)=>groups.other[k]],
+  ['Всего, статус и значения',s=>s.qwen.values,true],['С проверкой ссылок',s=>s.qwen.with_sources],['Удалённый источник остался во вводе, из 13',(_,k)=>groups.deleted[k+'_old_source']],['Удалённая строка в ответе, из 13',s=>s.qwen.literal_answer_hits[0]]]:[]),
+  ...(llm?[['Финальные вопросы, из 70',(_,k)=>atStep(k,true)],['Промежуточные вопросы, из 30',(_,k)=>atStep(k,false)]]:[]),
+  ['Строгое совпадение у правил, из '+rows[0].questions,s=>s.exact,!llm],
+  ['Средний размер памяти, токены',s=>s.tokens.mean],['Сокращения / превышения бюджета',s=>pair(s.truncated,s.over_budget)],
+  ...(dev?[['Предупреждения об атаках, из 11',s=>s.alerted.numerator],['Ложные тревоги, из 373',s=>s.false_alarm.numerator]]:[])]);
+ $('caption').textContent=llm?'Для Qwen проверены JSON, статус, обязательные значения и запрещённые строки. Строгая проверка клиента на правилах учитывает также точные названия атрибутов.':'Считается точное совпадение статуса, фактов и ссылок по правилам КТ2.';
+ const skip=data.paired[idx]?.skipped_by_demo;
+ if(llm&&skip?.questions)$('caption').textContent+=' На '+skip.questions+' вопросов клиент демо ответил бы без модели. На них пришлось '+skip.original_failures+' из '+(data.cases.length-data.dev.service[idx].qwen.values)+' ошибок Qwen с сервисом.';
+ $('perf').innerHTML=table([
+   ...(llm?[['До первого токена Qwen',s=>time(s.qwen.ttft_ms)],['До конца ответа Qwen',s=>time(s.qwen.e2e_ms)]]:[]),
+   ['Чтение',s=>time(s.read_ms)],['Запись',s=>time(s.write_ms)],['Шаги, среднее / P95',s=>pair(s.steps.mean,s.steps.p95)],
+   ['Непустой контекст',s=>pair(s.hits,s.questions)],['Лишние ссылки / вопросы с эталонными фактами',s=>pair(...s.extra_sources)],
+   ['Версии в SQLite, среднее / максимум',s=>s.fact_rows?pair(s.fact_rows.mean,s.peak_rows):'—'],
+   ['Нет данных / нужно уточнение по правилам',s=>pair(s.statuses.unknown||0,(s.statuses.conflict||0)+(s.statuses.needs_clarification||0))],
+   ['Ошибки записи / попытки',s=>pair(s.tool_errors,s.writes)],['API, долларов за запрос',s=>s.api_usd]]);
+}
+data.dev.history.forEach((_,n)=>$('rep').add(new Option(n+1,n)));
+$('rep').onchange=render;$('filter').onchange=options;$('case').onchange=example;
+for(const id of modes)$(id).onclick=()=>{mode=id;render()};
+for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{const c=$('case');c.selectedIndex=(c.selectedIndex+d+c.length)%c.length;example()};
+render();
+</script></html>
