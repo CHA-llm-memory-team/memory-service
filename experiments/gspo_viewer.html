@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSPO · Граф из стенограмм</title>
+<style>
+:root{--ink:#15243a;--blue:#174bb2;--muted:#4a6078;--line:#cbd6e3;--soft:#ecf2fe;--warm:#a53a1e;--green:#006553}
+*{box-sizing:border-box}
+body{margin:0;background:#fbfcfe;color:var(--ink);font:16px/1.49 system-ui,-apple-system,Arial,sans-serif}
+header{background:#15243a;color:white}
+main,header>div{max-width:1530px;margin:auto;padding:20px 4vw}
+header>div{padding-bottom:0}
+header p,.kicker{color:#c6d6ee;font-size:14px}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(23px,3vw,40px);line-height:1.2;letter-spacing:-.032em}h2{font-size:clamp(21px,2.1vw,30px);letter-spacing:-.025em;line-height:1.26}h3{font-size:19px;line-height:1.35}
+nav,.flex,.bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
+nav{margin:16px 0 0;gap:2px 24px}button,input,select{font:inherit;color:inherit;max-width:100%}button,select{cursor:pointer}
+button{color:var(--blue);background:transparent;padding:0;border:none;text-align:left;font-weight:600;overflow-wrap:anywhere}
+button:hover{text-decoration:underline}button:disabled{color:#7a8799;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ed9e3b;outline-offset:3px}
+nav button{color:#acc2e1;border-bottom:3px solid transparent;padding:8px 0 11px;font-size:16px}
+nav button[aria-current=true]{color:white;border-color:#95b9ff}
+input,select{padding:7px 10px;background:white;border:1px solid #aebdd1;border-radius:4px;min-width:0}input[type=search]{flex:1;min-width:110px}
+small,.small,summary,.meta,.muted{color:var(--muted);font-size:14px}small{display:block}
+.cols{display:grid;grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);gap:4%}
+.cols>*{min-width:0}.bar{padding:0 0 16px;margin:0 0 20px;border-bottom:1px solid var(--line);font-size:15px}.bar label{display:flex;align-items:center;gap:10px;max-width:100%}
+section{padding:6px 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{text-align:left;padding:10px 8px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:13px;font-weight:600;color:var(--muted)}
+td.num,th.num{text-align:right}tr[data-current=true]{background:var(--soft)}
+.answer{font-size:clamp(19px,1.7vw,25px);font-weight:560;letter-spacing:-.02em;color:var(--blue);margin:7px 0 18px;line-height:1.36;overflow-wrap:anywhere}
+.hint{font-size:15px;margin-top:12px;color:var(--muted)}
+.heading{font-size:15px;color:var(--muted);font-weight:550;margin-bottom:4px}
+.quote{padding:13px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.quote p{margin:6px 0 0}.quote .flex{gap:4px 12px;font-size:14px}
+.ok{color:var(--green)}.miss{color:var(--warm)}
+details{margin-top:14px}summary{cursor:pointer;color:var(--blue);font-weight:600}
+pre{background:#edf1f7;color:#23394f;padding:14px;font:14px/1.53 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{border-top:1px solid var(--line);padding-top:16px;margin-top:20px;max-width:1000px;color:var(--muted);font-size:14px}
+#graphView{grid-template-columns:minmax(0,1.8fr) minmax(295px,1fr);gap:24px}
+#map{display:block;touch-action:none;width:100%;height:clamp(390px,58vh,800px);background:#f0f4fa;cursor:grab}
+#map:active{cursor:grabbing}.graphBtns{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;font-size:15px}
+.graphBtns button{padding:3px 4px}#legend{margin-top:10px;display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px}
+#legend strong{font-size:16px}.aside{overflow-wrap:anywhere;max-height:calc(65vh + 40px);overflow-y:auto;padding-right:10px}
+.line{padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.line .meta{display:block}.line button{font-weight:550}.fade{color:#556b83}.strong{font-weight:650}
+.event{padding:10px 0 15px;border-top:1px solid var(--line);font-size:15px}
+.event b{color:var(--blue)}.event button{margin-right:6px}
+ul{padding:0 0 0 18px;margin-top:8px}li{margin:6px 0}
+.path{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:15px;margin:8px 0}
+#keyList{background:#f1f5fc;padding:8px 18px;margin-top:16px}
+#main{min-height:320px}mark{color:#633715;background:#ffeab3;padding:0 1px}
+#txtView{grid-template-columns:minmax(0,1.21fr) minmax(0,1fr);gap:30px}
+#turnRows,#rawPanel{max-height:66vh;overflow-y:auto;padding-right:12px}
+.turn{display:block;text-align:left;border-top:1px solid var(--line);font-weight:400;color:inherit;width:100%;padding:11px 9px}
+.turn:hover{text-decoration:none;background:#eef3f8}.turn[aria-pressed=true]{background:var(--soft);box-shadow:inset 3px 0 0 var(--blue)}
+.turn small{margin-bottom:3px;color:var(--blue);font-weight:650}
+summary:hover{text-decoration:underline}.mono{font-variant-numeric:tabular-nums}
+#growth{width:100%;height:210px}
+@media(max-width:900px){.cols,#graphView,#txtView{grid-template-columns:1fr;gap:24px}.aside,#rawPanel{max-height:none;overflow-y:visible}#turnRows{max-height:42vh}.bar{gap:12px}.bar label{font-size:14px}nav{gap:6px 18px}nav button{font-size:14px}main{padding-top:16px}#map{height:415px}#focusSide{padding-right:0}th,td{font-size:14px;padding:8px 5px}}
+@media(max-width:520px){header>div{padding-top:17px}nav{gap:0 15px}nav button{font-size:13px;padding:5px 0 9px}.bar label{flex-wrap:wrap}th,td{font-size:13px;padding:8px 3px}.graphBtns{font-size:14px}input,select{font-size:16px}#map{height:350px}.small{font-size:13px}}
+</style></head>
+<body>
+<header><div>
+<div class="kicker" id="summary"></div>
+<h1>Расследование GSPO</h1>
+<nav id="tabs" aria-label="Разделы"></nav>
+</div></header>
+<main id="main"></main>
+<script>
+"use strict";
+const D=__EXPERIMENT__,A=D.audit,$=id=>document.getElementById(id);
+const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const numeric=value=>value.toLocaleString("ru-RU"),short=(s,k=25)=>s.length>k?s.slice(0,k-1)+'…':s;
+const name={evidence:"Блоки событий",graph:"Граф и цитаты",bm25:"BM25",lexical:"BM25 с номерами",linked:"Гибрид"};
+const role={subject:"субъект",object:"объект",topic:"тема",party:"участник",source:"общая реплика",revision:"версия"};
+const roles=r=>r.split('+').map(v=>role[v]||v).join(', ');
+const messages=new Map(D.messages.map(x=>[x.id,x])),facts=new Map(D.facts.map(x=>[x.id,x])),refs=new Map();
+for(const f of D.facts)for(const sid of f.sources){if(!refs.has(sid))refs.set(sid,[]);refs.get(sid).push(f.id)}
+const ids=Object.keys(D.nodes),idx=new Map(ids.map((s,i)=>[s,i])),adj=ids.map(()=>[]);
+for(const [a,b,r] of D.edges){adj[idx.get(a)].push([idx.get(b),r]);adj[idx.get(b)].push([idx.get(a),r])}
+const direct=Object.keys(A.sources),tabs=['Ответы','Граф','Стенограммы','Извлечение'];
+let current=0,trial=0,chosen=direct[0],query="",meeting=+chosen.slice(1,3),focus=null,filter="",historyIds=[];
+const formats=r=>name[r.method]+' · '+numeric(r.budget);
+const token=(s,fn,val)=>'<button type="button" data-do="'+fn+'" data-val="'+esc(val)+'">'+esc(s)+'</button>';
+const viewSource=s=>token(s,"source",s);
+const viewNode=(id,text)=>token(text??D.nodes[id],"node",id);
+const list=(s,render)=>s.map(render).join(' · ');
+const flag=(yes,a="есть",b="нет")=>'<span class="'+(yes?'ok':'miss')+'">'+(yes?a:b)+'</span>';
+function quote(sid,extra=""){
+ const m=messages.get(sid);
+ if(!m)return "";
+ return '<div class="quote"><div class="flex">'+viewSource(sid)+'<strong>'+esc(m.author)+'</strong><span class="meta">'+m.date+'</span>'+extra+'</div><p>'+esc(m.text)+'</p></div>'
+}
+function event(id,source=true){
+ let f=facts.get(id);
+ if(!f)return "";
+ let edges=adj[idx.get(id)].filter(([k])=>!facts.has(ids[k]));
+ return '<div class="event"><div class="flex">'+viewNode(id,f.id)+'<strong>'+esc(f.relation)+'</strong></div>'+
+ edges.map(([k,r])=>'<div class="line"><span class="meta">'+roles(r)+'</span>'+viewNode(ids[k])+'</div>').join("")+
+ '<p class="hint">Версия '+f.since+(f.until?' до '+f.until:'')+'</p>'+
+ (source?f.sources.map(s=>quote(s)).join(''):'')+'</div>'
+}
+function render(tab){
+ current=tab;
+ $('summary').textContent='Qwen2.5 7B Instruct  ·  '+A.corpus.meetings+' встречи  ·  '+numeric(A.corpus.turns)+' реплик  ·  '+numeric(A.graph.vertices)+' вершин';
+ $('tabs').innerHTML=tabs.map((s,i)=>'<button data-do="tab" data-val="'+i+'" aria-current="'+(tab===i)+'">'+s+'</button>').join('');
+ [answers,graphPage,transcript,audit][tab]()
+}
+function answers(){
+ const r=D.answers[trial];
+ let links=r.paths.map(path=>'<div class="path">'+path.map(id=>viewNode(id,facts.has(id)?id:D.nodes[id])).join(' → ')+'</div>').join('');
+ let highlights=direct.map(id=>quote(id,flag(r.ids.includes(id),"в контексте","нет в контексте")+flag(r.sources.includes(id),"есть ссылка","нет ссылки"))).join("");
+ $('main').innerHTML='<section><h2>'+esc(r.question)+'</h2><p class="muted">Синтетические стенограммы, реальные ответы локальной модели. Стандартный режим использует блоки событий и 640 знаков.</p></section>'+
+ '<div class="cols"><div><div class="heading">'+formats(r)+' · ответ сервиса</div><div class="answer">'+(r.answer==='?'?'?  ·  Нет подтверждённого ответа':esc(r.answer))+'</div>'+
+ '<p class="small">Ссылки модели &nbsp; '+(r.sources.length?list(r.sources,viewSource):'отсутствуют')+'</p>'+
+ (r.invalid?.length?'<p class="miss">Неизвестные ссылки '+esc(r.invalid.join(', '))+'</p>':'')+
+ '<h3>Сравнение вариантов</h3><table id="compare"><thead><tr><th>Метод</th><th class="num">Лимит</th><th class="num">Две цитаты<br>на входе</th><th class="num">Ссылки<br>на них</th></tr></thead><tbody>'+
+ A.trials.map((t,i)=>'<tr data-current="'+(trial===i)+'"><td>'+token(name[t.method],'trial',i)+'</td><td class="num">'+numeric(t.budget)+'</td><td class="num">'+t.direct_context.length+' / 2</td><td class="num">'+t.direct_cited.length+' / 2</td></tr>').join("")+
+ '</tbody></table><p class="hint">Считаем только две прямые реплики. Наличие ссылки само по себе не подтверждает смысл ответа.</p></div>'+
+ '<div><h3>Два первоисточника</h3>'+highlights+
+ '<details><summary>Что получила модель · '+numeric(r.context.length)+' знаков</summary><pre>'+esc(r.context)+'</pre></details>'+
+ '<details><summary>Исходный вывод Qwen</summary><pre>'+esc(r.raw)+'</pre></details>'+
+ '<h3 style="margin-top:24px">Поиск по графу</h3>'+
+ (r.anchors?.length?'<p>Входы &nbsp; '+list(r.anchors,id=>viewNode(id))+'</p>':'')+
+ (links||'<p class="muted">'+(['lexical','bm25'].includes(r.method)?'Этот вариант ищет по исходным репликам.':'Для этого запроса нет выбранных путей.')+'</p>')+
+ '<div id="keyList">'+Object.entries(A.focus).map(([v,f])=>'<div class="line">'+(f.exact.length?viewNode(f.exact[0]):'<strong>'+v+'</strong>')+' &nbsp; <span class="small">'+(f.exact.length?'отдельный узел':'нет отдельного узла')+' · </span>'+token('реплик '+f.sources.length,'filter',v)+'</div>').join('')+'</div>'+
+ '</div></div><div class="note">Здесь показан результат каждого независимого запроса. Для методов со ссылками на номера реплик сервис восстанавливает исходные ID. В режиме блоков одна ссылка может указывать сразу на несколько реплик. В подсказку для записи вопрос не передавался.</div>';
+}
+function transcript(){
+ $('main').innerHTML='<div class="bar"><input id="find" type="search" aria-label="Поиск по стенограммам" placeholder="Автор, реплика, ID, номер запуска"><label>Встреча <select id="meeting"><option value="0">Все</option>'+D.history.map(h=>'<option value="'+h.batch+'">'+h.batch+' · '+h.date+'</option>').join("")+'</select></label>'+token('R314','filter','R314')+token('R327','filter','R327')+token('MASK17','filter','MASK17')+'</div><div class="cols" id="txtView"><div><p id="matches" class="meta"></p><div id="turnRows"></div></div><div id="rawPanel"></div></div>';
+ $('find').value=query;$('meeting').value=meeting;
+ $('find').oninput=e=>{query=e.target.value;if(query){meeting=0;$('meeting').value=0}showTurns()};
+ $('meeting').onchange=e=>{meeting=+e.target.value;query='';$('find').value='';showTurns()};
+ showTurns()
+}
+function showTurns(){
+ const q=query.toLowerCase().trim();
+ const items=D.messages.filter(m=>(!meeting||+m.id.slice(1,3)===meeting)&&[m.id,m.text,m.author,m.date].some(t=>t.toLowerCase().includes(q)));
+ $('matches').textContent='Найдено '+numeric(items.length)+'   ·   Событий со ссылкой на реплику указано справа';
+ if(!items.some(m=>m.id===chosen))chosen=items[0]?.id;
+ $('turnRows').innerHTML=items.map(m=>'<button class="turn" data-do="pick" data-val="'+m.id+'" aria-pressed="'+(m.id===chosen)+'"><small>'+m.id+' &nbsp; '+m.date+' &nbsp; '+esc(m.author)+' &nbsp; · &nbsp; '+(refs.get(m.id)||[]).length+'</small>'+esc(m.text)+'</button>').join("");
+ showRaw();
+ const item=document.querySelector('.turn[aria-pressed=true]');if(item)$('turnRows').scrollTop=Math.max(0,item.offsetTop-$('turnRows').offsetTop-60);
+}
+function showRaw(){
+ const m=messages.get(chosen);
+ if(!m){$('rawPanel').textContent="Нет совпадений";return}
+ const [i,j]=chosen.slice(1).split('.').map(Number),h=D.history[i-1];
+ const lines=h.raw.split('\n').filter(a=>Number(a.split('|')[0].replace(/[^0-9]/g,''))===j),events=refs.get(chosen)||[];
+ $('rawPanel').innerHTML='<h3>'+m.id+' · '+esc(m.author)+'</h3><p>'+esc(m.text)+'</p><div class="heading">Вывод Qwen для строки '+j+'</div><pre>'+esc(lines.join('\n')||'Нет строки для этого номера')+'</pre>'+
+ '<details><summary>Вся генерация встречи '+i+' · '+h.out+' токенов</summary><pre>'+esc(h.raw)+'</pre></details>'+
+ '<h3 style="margin-top:20px">Событий с этой ссылкой · '+events.length+'</h3>'+
+ (events.length?events.map(id=>event(id,false)).join(''):'<p class="small">В итоговом графе нет события со ссылкой на эту реплику.</p>')+
+ '<p class="hint">Ссылка может обозначать контекст другого высказывания. Для проверки сопоставьте текст и роли.</p>';
+ $('rawPanel').scrollTop=0
+}
+function audit(){
+ const M=A.model,G=A.graph,C=A.corpus,P=A.provenance;
+ $('main').innerHTML='<h2>Что сохранилось после '+C.meetings+' встреч</h2>'+
+ '<p>'+numeric(G.events)+' событий и '+numeric(G.entities)+' сущностей, '+numeric(G.edges)+' связей. У самой большой связной компоненты '+numeric(G.largest_component)+' вершин. Всего компонент '+G.components+'.</p>'+
+ '<canvas id="growth" aria-label="Рост графа после каждой встречи"></canvas>'+
+ '<div class="flex small"><b style="color:#174bb2">Вершины</b><b style="color:#006553">События</b><span>По горизонтали показан порядковый номер встречи.</span></div>'+
+ '<p class="note">События ссылаются на '+numeric(G.linked_turns)+' из '+numeric(C.turns)+' реплик хотя бы один раз. В эту долю попадают и ссылки на контекст. Некоторые пропуски относятся к вопросам или приветствиям. Это не оценка точности.</p>'+
+ '<p class="small">На запись ушло '+numeric(M.input)+' входных и '+numeric(M.output)+' выходных токенов с учётом инструкций и прежних записей. Лимит в 1 100 токенов достигнут на '+M.at_cap.length+' встречах. Отклонено пакетов целиком — '+M.rejected.length+'.</p>'+
+ '<h3>Есть ли код из события в указанных репликах?</h3>'+
+ '<p>Из '+P.pairs+' пар «событие и код» в основной реплике нашлось '+P.primary+', только в дополнительном контексте ещё '+P.context_only+'. В '+P.missing+' случаях код отсутствует во всех ссылках события.</p>'+
+ '<details><summary>Посмотреть расхождения и перейти к источникам</summary>'+
+ '<p class="hint">Дополнительная проверка после начала прогона. Учитываем коды из латинских букв и 2–6 цифр с возможным дефисом. Пропущенный код может следовать из предыдущего разговора.</p>'+
+ P.examples.map(x=>'<div class="line">'+viewNode(x.id,x.id+' · '+x.code)+' &nbsp; '+list(x.sources,viewSource)+'</div>').join("")+'</details><br>'+
+ '<table><thead><tr><th>Встреча</th><th class="num">Реплик</th><th class="num">Вход</th><th class="num">Выход</th><th class="num">Событий всего</th><th class="num">Рёбер всего</th></tr></thead><tbody>'+
+ D.history.map(h=>'<tr><td>'+token('№ '+h.batch,'meeting',h.batch)+'<small>'+h.date.slice(5)+'</small></td><td class="num">'+h.turns+'</td><td class="num">'+h.tokens+'</td><td class="num '+(h.out===1100?'miss':'')+'">'+h.out+'</td><td class="num">'+h.events+'</td><td class="num">'+h.edges+'</td></tr>').join('')+'</tbody></table>';
+ growth()
+}
+function ctx(canvas){
+ const dpr=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth,h=canvas.clientHeight;
+ canvas.width=w*dpr;canvas.height=h*dpr;
+ const c=canvas.getContext("2d");c.scale(dpr,dpr);return {c,w,h}
+}
+function growth(){
+ const {c,w,h}=ctx($('growth')),last=D.history.at(-1),X=i=>48+(w-73)*i/Math.max(1,D.history.length-1),Y=y=>h-29-y/Math.max(last.nodes,1)*(h-55);
+ c.fillStyle='#415678';c.font='13px system-ui';c.textAlign="right";
+ for(let j=0;j<=4;j++){let v=Math.round(last.nodes*j/4);c.fillText(v,41,Y(v)+5);c.fillStyle="#d6e0ea";c.fillRect(48,Y(v),w-70,1);c.fillStyle="#415678"}
+ c.textAlign="center";D.history.forEach((v,i)=>{if(!i||i===D.history.length-1||((i+1)%10===0&&i<D.history.length-4))c.fillText(i+1,X(i),h-6)});
+ for(const [key,color] of [['nodes','#174bb2'],['events','#006553']]){
+  c.beginPath();c.strokeStyle=color;c.lineWidth=2.8;D.history.forEach((v,i)=>c.lineTo(X(i),Y(v[key])));c.stroke()
+ }
+}
+
+// The full graph uses only the saved adjacency list. Coordinates are for
+// display, never read by the retrieval algorithm.
+let layout,points=[],zoom=1,tx=0,ty=0,drag=null,region=false;
+const keys=new Set(Object.values(A.focus).flatMap(f=>f.labels)),directFacts=new Set(direct.flatMap(s=>refs.get(s)||[]));
+const hot=new Set([...keys,...directFacts]);
+function place(){
+ if(layout)return;
+ const count=ids.length,side=Math.sqrt(count)*17,phi=Math.PI*(3-Math.sqrt(5));
+ const order=ids.map((_,i)=>i).sort((a,b)=>adj[b].length-adj[a].length);
+ const anchors=order.filter(i=>!facts.has(ids[i])&&adj[i].length>3);
+ const hubs=new Set(anchors);
+ const pos=Array(count);
+ anchors.forEach((v,j)=>{let r=side*.87*Math.sqrt((j+.2)/(anchors.length+.2));pos[v]=[r*Math.cos(phi*j),r*Math.sin(phi*j)]});
+ const assigned=new Map();
+ for(const v of order){
+  if(hubs.has(v))continue;
+  const near=adj[v].map(p=>p[0]).filter(i=>hubs.has(i)).sort((a,b)=>adj[b].length-adj[a].length);
+  let u=near[0];
+  if(u==null){
+   for(const [k] of adj[v])if(assigned.has(k)){u=assigned.get(k);break}
+  }
+  if(u!=null)assigned.set(v,u);
+ }
+ const per=new Map();
+ for(const i of order){
+  if(pos[i])continue;
+  let u=assigned.get(i);
+  if(u==null)for(const [k] of adj[i])if(assigned.has(k)){u=assigned.get(k);break}
+  let j=(per.get(u)||0)+1;per.set(u,j);
+  if(u==null){const r=side*(.98+.18*(j%11)/10);pos[i]=[Math.cos(j*phi)*r,Math.sin(j*phi)*r]}
+  else{let r=11+Math.sqrt(j)*8,angle=j*phi+u;pos[i]=[pos[u][0]+Math.cos(angle)*r,pos[u][1]+Math.sin(angle)*r]}
+ }
+ // Relax short edges and separate locally crowded nodes. Hub positions stay fixed.
+ for(let iteration=0;iteration<36;iteration++){
+  const grid=new Map();
+  for(let i=0;i<count;i++){
+   let p=pos[i],cx=Math.floor(p[0]/12),cy=Math.floor(p[1]/12);
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+    for(let o of grid.get((cx+dx)*100000+cy+dy)||[]){
+     let v=pos[o],x=v[0]-p[0],y=v[1]-p[1],d=Math.hypot(x,y)||0.01;
+     if(d>11)continue;
+     let k=(11-d)*.27/d;
+     if(!hubs.has(o)){v[0]+=k*x;v[1]+=k*y}if(!hubs.has(i)){p[0]-=k*x;p[1]-=k*y}
+    }
+   }
+   let key=cx*100000+cy;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i);
+   if(hubs.has(i))continue;
+   for(const [o] of adj[i]){
+    if(hubs.has(o))continue;
+    const v=pos[o],x=v[0]-p[0],y=v[1]-p[1],d=Math.hypot(x,y);
+    if(d>20){const k=Math.min(1.7/d,.07);p[0]+=x*k;p[1]+=y*k}
+   }
+  }
+ }
+ layout=pos;
+}
+function graphPage(){
+ $('main').innerHTML='<div class="bar"><input id="findNode" type="search" placeholder="Узел, событие или фраза" aria-label="Поиск по вершинам и связанным репликам"><select id="nodes" aria-label="Результаты поиска"></select>'+token('Причина · '+direct[0],"spot",direct[0])+token('Проверка · '+direct[1],"spot",direct[1])+'</div>'+
+ '<div class="cols" id="graphView"><div><div class="graphBtns"><div class="flex">'+token('Весь граф','all','')+token('Соседи','near','')+token('Назад','back','')+'</div><div class="flex">'+token('−','zoom',0.66)+token('+','zoom',1.5)+'</div></div>'+
+ '<canvas id="map" aria-label="Связи событий и сущностей. Узлы доступны также через поле поиска и список соседей."></canvas>'+
+ '<div id="legend"><span><strong style="color:#2754ae">●</strong> Сущность</span><span><strong style="color:#35867c">◆</strong> Событие</span><span><strong style="color:#b14317">●</strong> Узел по коду или источнику</span></div>'+
+ '<p class="hint" id="size"></p></div><div class="aside" id="focusSide"></div></div>';
+ place();selectOptions();$('findNode').value=filter;
+ $('findNode').oninput=e=>{filter=e.target.value;selectOptions()};
+ $('findNode').onkeydown=e=>{if(e.key==='Enter'&&$('nodes').value)pickNode($('nodes').value)};
+ $('nodes').onchange=e=>{if(e.target.value)pickNode(e.target.value)};
+ const cv=$('map');
+ cv.onwheel=e=>{e.preventDefault();rescale(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,a:tx,b:ty}};
+ cv.onpointermove=e=>{if(!drag)return;tx=drag.a+e.clientX-drag.x;ty=drag.b+e.clientY-drag.y;paint()};
+ cv.onpointercancel=()=>{drag=null};
+ cv.onpointerup=e=>{
+  if(!drag)return;let click=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6;drag=null;
+  if(!click)return;
+  let best=17,target;
+  for(const [i,x,y] of points){const d=Math.hypot(e.offsetX-x,e.offsetY-y);if(d<best){best=d;target=i}}
+  if(target!=null)pickNode(ids[target])
+ };
+ showFocus();paint()
+}
+function selectOptions(){
+ let q=filter.toLowerCase().trim();
+ const options=ids.map((id,i)=>({id,i})).filter(({id})=>!q||[id,D.nodes[id],...(facts.get(id)?.sources||[]).map(s=>messages.get(s).text)].some(v=>v.toLowerCase().includes(q)));
+ options.sort((a,b)=>Number(hot.has(b.id))-Number(hot.has(a.id))||adj[b.i].length-adj[a.i].length);
+ $('nodes').innerHTML='<option value="">Найдено '+numeric(options.length)+'</option>'+options.map(({id,i})=>'<option value="'+esc(id)+'">'+esc(short((facts.has(id)?id+' · ':'')+D.nodes[id],36))+' ('+adj[i].length+')</option>').join('');
+ $('nodes').style.width='min(100%, 310px)'
+}
+function reset(){zoom=1;tx=0;ty=0}
+function rescale(k,x,y){
+ let cv=$('map'),z=Math.min(28,Math.max(.4,zoom*k));let a=(x??cv.clientWidth/2)-cv.clientWidth/2,b=(y??cv.clientHeight/2)-cv.clientHeight/2;
+ tx=a-(a-tx)*z/zoom;ty=b-(b-ty)*z/zoom;zoom=z;paint()
+}
+function pickNode(id,push=true){
+ if(!idx.has(id))return;
+ if(push&&focus&&focus!==id)historyIds.push(focus);
+ focus=id;region=true;reset();
+ if(current!==1){render(1);return}
+ showFocus();paint()
+}
+function showFocus(){
+ const box=$("focusSide");box.scrollTop=0;
+ if(!focus){
+  box.innerHTML='<h2>После '+A.corpus.meetings+' встреч</h2><p>'+numeric(A.graph.events)+' событий, '+numeric(A.graph.entities)+' сущностей, '+numeric(A.graph.edges)+' связей.</p><h3>Упоминания в графе</h3>'+
+   Object.entries(A.focus).map(([v,f])=>'<div class="line"><strong>'+v+'</strong> · '+(f.exact.length?'отдельная вершина':'нет отдельной вершины')+'<br>'+[...f.labels,...f.events].map(z=>viewNode(z,facts.has(z)?z:D.nodes[z])).join(' · ')+'<div>'+token('Стенограмма ('+f.sources.length+')','filter',v)+'</div></div>').join("")+
+   '<h3 style="margin-top:16px">Частые связи</h3>'+ids.filter(n=>!facts.has(n)).sort((a,b)=>adj[idx.get(b)].length-adj[idx.get(a)].length).slice(0,10).map(id=>'<div class="line">'+viewNode(id)+' · '+adj[idx.get(id)].length+'</div>').join('');return
+ }
+ const i=idx.get(focus);
+ box.innerHTML=(facts.has(focus)?event(focus):'<h2>'+esc(D.nodes[focus])+'</h2>')+
+ '<h3>Смежные вершины · '+adj[i].length+'</h3>'+
+ adj[i].map(([k,r])=>'<div class="line"><span class="meta">'+roles(r)+'</span>'+viewNode(ids[k],(facts.has(ids[k])?ids[k]+' · ':'')+D.nodes[ids[k]])+'</div>').join('');
+}
+function paint(){
+ const cv=$('map');if(!cv)return;
+ const {c,w,h}=ctx(cv),local=region&&focus,mid=idx.get(focus);
+ let list=[],coords=layout,base;
+ if(local){
+  const first=new Set([mid,...adj[mid].map(a=>a[0])]);
+  const second=new Set();for(const i of first)for(const [j] of adj[i])if(!first.has(j))second.add(j);
+  list=[...first,...second];coords=[];coords[mid]=[0,0];
+  function ring(items,r){
+   let j=0;for(let i of items){
+    let a=-Math.PI/2+2*Math.PI*j/items.length,step=items.length>22?1-((j%3)*.10):1;
+    coords[i]=[Math.cos(a)*r*step*w,Math.sin(a)*r*step*h];j++
+   }
+  }
+  ring([...first].slice(1),second.size?.225:.34);ring([...second],.415);base=1;
+ }else{
+  list=ids.map((_,i)=>i);
+  const max=coords.reduce((m,p)=>Math.max(m,Math.abs(p[0]),Math.abs(p[1])),1);
+  base=Math.min(w,h)*.46/max;
+ }
+ const xy=[],visible=new Set(list);points=[];
+ for(const i of list){let [a,b]=coords[i];xy[i]=[a*base*zoom+w/2+tx,b*base*zoom+h/2+ty];points.push([i,...xy[i]])}
+ c.lineWidth=local?1.3:.68;
+ for(const i of list)for(const [k,r] of adj[i]){
+  if(k<=i||!visible.has(k))continue;
+  const selected=i===mid||k===mid;
+  c.strokeStyle=selected?'#305497':local?'#9baec6':hot.has(ids[i])||hot.has(ids[k])?'#b14317a0':'#526e9e38';
+  if(r==='source'||r==='revision')c.setLineDash([4,3]);
+  c.beginPath();c.moveTo(...xy[i]);c.lineTo(...xy[k]);c.stroke();c.setLineDash([])
+ }
+ const labels=[];
+ for(const i of list){
+  const id=ids[i],[x,y]=xy[i],degree=adj[i].length,marked=hot.has(id),isEvent=facts.has(id);
+  const r=i===mid?8:marked?5:local?4:Math.min(7,(isEvent?1.1:1.55)+Math.log1p(degree)*.6)*Math.min(1.4,Math.sqrt(zoom));
+  c.fillStyle=i===mid?'#101f38':marked?'#b14317':isEvent?'#348578':'#2657ad';
+  c.beginPath();
+  if(isEvent){c.moveTo(x,y-r*1.25);c.lineTo(x+r*1.25,y);c.lineTo(x,y+r*1.25);c.lineTo(x-r*1.25,y);c.closePath()}else c.arc(x,y,r,0,Math.PI*2);
+  c.fill();
+  if(i===mid||local||marked||degree>12||zoom>3)labels.push([i,x,y,r,i===mid?1000000:marked?100000:local&&adj[mid].some(a=>a[0]===i)?1000:degree])
+ }
+ const used=[];c.textBaseline='middle';
+ for(const [i,x,y,r] of labels.sort((a,b)=>b[4]-a[4])){
+  const id=ids[i],s=facts.has(id)?id:short(D.nodes[id],22);
+  if(x<0||x>w||y<0||y>h)continue;
+  c.font=(i===mid||hot.has(id)?'bold ':'')+(local?'14px':'12px')+' system-ui';
+  let tw=c.measureText(s).width+8,lh=20,l=Math.max(1,Math.min(w-tw-2,x-tw/2)),t=y-r-lh-3;
+  if(t<0)t=y+r+2;
+  if(t+lh>h||used.some(([L,T,W,H])=>l<L+W+4&&l+tw+4>L&&t<T+H+3&&t+lh+3>T))continue;
+  if(used.length>(local?32:22))break;
+  c.fillStyle='#fbfcfef2';c.fillRect(l,t,tw,lh);c.fillStyle=hot.has(id)?'#9a300b':'#15243a';c.fillText(s,l+4,t+lh/2);used.push([l,t,tw,lh]);
+ }
+ $('size').textContent=(local?'До двух переходов · ':'Весь граф · ')+numeric(list.length)+' вершин. Пунктиром показаны общие источники и смены версий. Расположение узлов служит для просмотра.';
+ document.querySelector('[data-do="near"]').disabled=!focus;
+ document.querySelector('[data-do="back"]').disabled=!historyIds.length;
+}
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('button[data-do]');if(!btn)return;
+ const a=btn.dataset.do,v=btn.dataset.val;
+ switch(a){
+  case 'tab':render(+v);break;
+  case 'trial':trial=+v;answers();break;
+  case 'source':chosen=v;query="";meeting=+v.slice(1,3);render(2);break;
+  case 'filter':query=v;meeting=0;render(2);break;
+  case 'meeting':query="";meeting=+v;render(2);break;
+  case 'pick':chosen=v;document.querySelectorAll('.turn[aria-pressed=true]').forEach(x=>x.setAttribute('aria-pressed','false'));btn.setAttribute('aria-pressed','true');showRaw();if(innerWidth<900)$('rawPanel').scrollIntoView();break;
+  case 'node':pickNode(v);break;
+  case 'spot':if(refs.get(v)?.length)pickNode(refs.get(v)[0]);else{chosen=v;query="";meeting=+v.slice(1,3);render(2)}break;
+  case 'all':region=false;reset();paint();break;
+  case 'near':region=true;reset();paint();break;
+  case 'zoom':rescale(+v);break;
+  case 'back':if(historyIds.length)pickNode(historyIds.pop(),false);break;
+ }
+});
+window.addEventListener('resize',()=>{if(current===1)paint();if(current===3)growth()});
+render(0);
+</script>
+</body>
+</html>
